@@ -1,0 +1,58 @@
+import { sql } from "drizzle-orm";
+import {
+  char,
+  date,
+  index,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { user } from "./auth.schema";
+
+export const billingCycleEnum = pgEnum("billing_cycle", [
+  "weekly",
+  "monthly",
+  "quarterly",
+  "yearly",
+  "custom",
+]);
+
+export const subscriptionStatusEnum = pgEnum("subscription_status", [
+  "active",
+  "cancelled",
+  "paused",
+]);
+
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    price: numeric("price", { precision: 12, scale: 2 }).notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    billingCycle: billingCycleEnum("billing_cycle").notNull(),
+    customIntervalDays: integer("custom_interval_days"),
+    category: text("category").notNull().default("other"),
+    nextRenewalDate: date("next_renewal_date", { mode: "string" }).notNull(),
+    status: subscriptionStatusEnum("status").notNull().default("active"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("subscriptions_user_id_idx").on(table.userId),
+    index("subscriptions_next_renewal_date_idx").on(table.nextRenewalDate),
+  ],
+);
+
+export type Subscription = typeof subscriptions.$inferSelect;
+export type NewSubscription = typeof subscriptions.$inferInsert;

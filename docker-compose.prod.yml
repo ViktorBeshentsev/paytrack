@@ -1,0 +1,19 @@
+# Production overlay. `docker-compose.yml` already defaults `api`/`web` to
+# their production Dockerfiles; this file only adds the bits that differ
+# between dev and prod and can't live in the base file without conflicting
+# with docker-compose.override.yml's dev port mappings (see the comment
+# there) — namely, which host ports get published.
+#
+# Usage (from repo root, with postgres/redis already up or included):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
+#
+# Passing explicit -f flags means Compose does NOT auto-merge
+# docker-compose.override.yml, so this is the dev-config-free production path.
+services:
+  api:
+    ports:
+      - "3000:3000"
+
+  web:
+    ports:
+      - "8080:80"

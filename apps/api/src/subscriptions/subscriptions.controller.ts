@@ -1,0 +1,54 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import type { AuthUser } from "../auth/session-auth.guard";
+import { CurrentUser } from "../auth/current-user.decorator";
+import {
+  CreateSubscriptionDto,
+  ListSubscriptionsQueryDto,
+  UpdateSubscriptionDto,
+} from "./subscriptions.dto";
+import { SubscriptionsService } from "./subscriptions.service";
+
+@ApiTags("subscriptions")
+@Controller("api/subscriptions")
+export class SubscriptionsController {
+  constructor(private readonly subscriptionsService: SubscriptionsService) {}
+
+  @Get()
+  findAll(@CurrentUser() user: AuthUser, @Query() query: ListSubscriptionsQueryDto) {
+    return this.subscriptionsService.findAll(user!.id, query);
+  }
+
+  @Get(":id")
+  findOne(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.subscriptionsService.findOne(user!.id, id);
+  }
+
+  @Post()
+  create(@CurrentUser() user: AuthUser, @Body() body: CreateSubscriptionDto) {
+    return this.subscriptionsService.create(user!.id, body);
+  }
+
+  @Patch(":id")
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() body: UpdateSubscriptionDto,
+  ) {
+    return this.subscriptionsService.update(user!.id, id, body);
+  }
+
+  @Delete(":id")
+  remove(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.subscriptionsService.remove(user!.id, id);
+  }
+}

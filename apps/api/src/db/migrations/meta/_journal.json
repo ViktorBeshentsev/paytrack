@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1786946926069,
+      "tag": "0000_hesitant_skin",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1786947191821,
+      "tag": "0001_wet_hex",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786948430757,
+      "tag": "0002_numerous_clea",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1786949601321,
+      "tag": "0003_petite_lifeguard",
+      "breakpoints": true
+    }
+  ]
+}

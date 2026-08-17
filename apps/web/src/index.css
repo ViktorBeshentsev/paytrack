@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: 255 255 255;
+  --color-foreground: 15 23 42;
+}
+
+body {
+  @apply bg-white text-slate-900 antialiased;
+}

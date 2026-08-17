@@ -1,0 +1,21 @@
+# Dev-oriented Dockerfile for apps/web: full workspace install + `vite dev`,
+# used by docker-compose.override.yml (the default `docker compose up` path)
+# together with bind mounts for hot reload. See apps/web/Dockerfile for the
+# production multi-stage (nginx) build.
+FROM node:20-alpine
+
+WORKDIR /app
+
+RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
+COPY packages ./packages
+COPY apps/web ./apps/web
+
+RUN pnpm install --frozen-lockfile || pnpm install
+
+WORKDIR /app/apps/web
+
+EXPOSE 5173
+
+CMD ["pnpm", "dev", "--host"]

@@ -1,0 +1,186 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DrizzleDb } from "../db/drizzle.module";
+import type { FxRatesService } from "../fx-rates/fx-rates.service";
+import { DashboardService } from "./dashboard.service";
+
+/**
+ * Builds a chainable mock that mimics Drizzle's query builder: every method
+ * returns itself so `.from().where()` etc. can be called in any order, and
+ * the object is awaitable at any point, resolving to `result` — the same
+ * pattern used in `subscriptions.service.spec.ts`.
+ */
+function chainable(result: unknown) {
+  const obj: Record<string, unknown> = {
+    from: () => obj,
+    where: () => obj,
+    limit: () => obj,
+    orderBy: () => obj,
+    then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+      Promise.resolve(result).then(resolve, reject),
+  };
+  return obj;
+}
+
+const USER_ID = "user-1";
+
+function makeSubscription(overrides: Partial<Record<string, unknown>> = {}) {
+  return {
+    id: "sub-1",
+    userId: USER_ID,
+    name: "Netflix",
+    price: "15.99",
+    currency: "USD",
+    billingCycle: "monthly",
+    customIntervalDays: null,
+    category: "entertainment",
+    nextRenewalDate: "2026-09-01",
+    status: "active",
+    notes: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    ...overrides,
+  };
+}
+
+describe("DashboardService", () => {
+  let db: { select: ReturnType<typeof vi.fn> };
+  let fxRatesService: { convert: ReturnType<typeof vi.fn> };
+  let service: DashboardService;
+
+  beforeEach(() => {
+    db = { select: vi.fn() };
+    // Identity conversion by default; individual tests override for
+    // cross-currency cases.
+    fxRatesService = { convert: vi.fn(async (amount: number) => amount) };
+    service = new DashboardService(
+      db as unknown as DrizzleDb,
+      fxRatesService as unknown as FxRatesService,
+    );
+  });
+
+  /**
+   * `getBaseCurrency` and `getActiveSubscriptions` each issue one
+   * `db.select()` call. Queue up the base-currency row first, then the
+   * subscriptions rows, matching call order in the service.
+   */
+  function mockUserAndSubscriptions(baseCurrency: string, subs: unknown[]) {
+    db.select
+      .mockReturnValueOnce(chainable([{ baseCurrency }]))
+      .mockReturnValueOnce(chainable(subs));
+  }
+
+  describe("getSummary", () => {
+    it("sums monthly-equivalent spend for active subscriptions only", async () => {
+      mockUserAndSubscriptions("USD", [
+        makeSubscription({ price: "10.00", billingCycle: "monthly" }),
+        makeSubscription({ id: "sub-2", price: "12.00", billingCycle: "monthly" }),
+      ]);
+
+      const result = await service.getSummary(USER_ID);
+
+      expect(result.totalMonthlySpend).toBeCloseTo(22, 5);
+      expect(result.activeSubscriptionCount).toBe(2);
+      expect(result.baseCurrency).toBe("USD");
+    });
+
+    it("normalizes non-monthly billing cycles to a monthly equivalent", async () => {
+      mockUserAndSubscriptions("USD", [
+        makeSubscription({ id: "weekly", price: "10.00", billingCycle: "weekly" }),
+        makeSubscription({ id: "quarterly", price: "30.00", billingCycle: "quarterly" }),
+        makeSubscription({ id: "yearly", price: "120.00", billingCycle: "yearly" }),
+        makeSubscription({
+          id: "custom",
+          price: "60.00",
+          billingCycle: "custom",
+          customIntervalDays: 15,
+        }),
+      ]);
+
+      const result = await service.getSummary(USER_ID);
+
+      // weekly: 10 * 4.345 = 43.45
+      // quarterly: 30 / 3 = 10
+      // yearly: 120 / 12 = 10
+      // custom (15-day): 60 * (30/15) = 120
+      expect(result.totalMonthlySpend).toBeCloseTo(43.45 + 10 + 10 + 120, 5);
+    });
+
+    it("converts each subscription's price into the user's base currency", async () => {
+      mockUserAndSubscriptions("EUR", [makeSubscription({ price: "10.00", currency: "USD" })]);
+      fxRatesService.convert.mockResolvedValue(9.5); // 10 USD -> 9.50 EUR
+
+      const result = await service.getSummary(USER_ID);
+
+      expect(fxRatesService.convert).toHaveBeenCalledWith(10, "USD", "EUR");
+      expect(result.totalMonthlySpend).toBeCloseTo(9.5, 5);
+    });
+
+    it("ignores cancelled/paused subscriptions (they're excluded by the query filter)", async () => {
+      // getActiveSubscriptions filters status='active' in the WHERE clause,
+      // so the mocked rows here simulate that filter having already run.
+      mockUserAndSubscriptions("USD", [makeSubscription({ price: "10.00" })]);
+
+      const result = await service.getSummary(USER_ID);
+
+      expect(result.activeSubscriptionCount).toBe(1);
+      expect(result.totalMonthlySpend).toBeCloseTo(10, 5);
+    });
+  });
+
+  describe("getSpendByCategory", () => {
+    it("groups monthly-equivalent spend by category", async () => {
+      mockUserAndSubscriptions("USD", [
+        makeSubscription({ id: "s1", category: "entertainment", price: "10.00" }),
+        makeSubscription({ id: "s2", category: "entertainment", price: "5.00" }),
+        makeSubscription({ id: "s3", category: "productivity", price: "20.00" }),
+      ]);
+
+      const result = await service.getSpendByCategory(USER_ID);
+
+      expect(result).toEqual(
+        expect.arrayContaining([
+          { category: "entertainment", totalMonthlySpend: 15 },
+          { category: "productivity", totalMonthlySpend: 20 },
+        ]),
+      );
+    });
+  });
+
+  describe("getSpendOverTime", () => {
+    it("projects the current monthly total across the requested number of months", async () => {
+      mockUserAndSubscriptions("USD", [makeSubscription({ price: "10.00" })]);
+
+      const result = await service.getSpendOverTime(USER_ID, 3);
+
+      expect(result).toHaveLength(3);
+      for (const point of result) {
+        expect(point.totalMonthlySpend).toBeCloseTo(10, 5);
+        expect(point.month).toMatch(/^\d{4}-\d{2}$/);
+      }
+    });
+  });
+
+  describe("getUpcomingRenewals", () => {
+    it("only returns active subscriptions renewing within the window, sorted ascending", async () => {
+      const today = new Date();
+      const soon = new Date(today);
+      soon.setDate(soon.getDate() + 5);
+      const later = new Date(today);
+      later.setDate(later.getDate() + 20);
+      const tooFar = new Date(today);
+      tooFar.setDate(tooFar.getDate() + 40);
+
+      const fmt = (d: Date) => d.toISOString().slice(0, 10);
+
+      mockUserAndSubscriptions("USD", [
+        makeSubscription({ id: "later", nextRenewalDate: fmt(later) }),
+        makeSubscription({ id: "soon", nextRenewalDate: fmt(soon) }),
+        makeSubscription({ id: "too-far", nextRenewalDate: fmt(tooFar) }),
+      ]);
+
+      const result = await service.getUpcomingRenewals(USER_ID, 30);
+
+      expect(result.map((r) => r.id)).toEqual(["soon", "later"]);
+    });
+  });
+});
