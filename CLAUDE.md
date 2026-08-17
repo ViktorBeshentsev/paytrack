@@ -67,7 +67,7 @@ Before implementing a non-trivial feature:
 7. Run typecheck / `pnpm build`.
 8. Run lint.
 9. Run the relevant tests.
-10. Review the final diff.
+10. Review the final diff — including whether `README.md` needs updating (see `.claude/rules/general.md`).
 
 **Important**:
 - Do not make unrelated changes.

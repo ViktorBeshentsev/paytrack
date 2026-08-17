@@ -1,5 +1,6 @@
 # Testing Rules
 
+- All new code with actual logic (a function, endpoint, hook, or component that branches, computes, or has more than one possible outcome) must be covered by a test before the change is considered done — a change isn't complete just because it works, it needs a test proving it. Pure pass-through/presentational code with no logic (e.g. a type re-export, a JSX wrapper with no conditional rendering) doesn't need a dedicated test.
 - Every new business rule must have tests.
 - Every bug fix must include a regression test.
 - Test behavior rather than implementation details.

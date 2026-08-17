@@ -1,0 +1,67 @@
+# Paytrack
+
+A subscription tracker: manage recurring subscriptions across currencies, see spend analytics on a dashboard, and get in-app reminders before renewals charge.
+
+## Features
+
+- **Subscriptions CRUD** — track name, price, currency, billing cycle (weekly/monthly/quarterly/yearly/custom), category, and renewal date.
+- **Multi-currency dashboard** — spend-over-time and spend-by-category charts, upcoming renewals, all converted to your chosen base currency via daily-refreshed FX rates.
+- **In-app reminders** — renewal notifications generated on a schedule (7/3/1/0 days out), with a notifications bell in the UI.
+- **Auth** — email/password and Google OAuth (via Better Auth), multi-tenant (every user only ever sees their own data).
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React + TypeScript, Vite, React Router, TanStack Query, React Hook Form + Zod, shadcn/ui + Tailwind CSS, Recharts |
+| Backend | NestJS + TypeScript, REST + OpenAPI (Swagger) |
+| Database | PostgreSQL + Drizzle ORM |
+| Auth | Better Auth (email/password + Google OAuth) |
+| Jobs / cache | Redis + BullMQ |
+| Testing | Vitest (backend unit) + Playwright (E2E) |
+| Monorepo | pnpm + Turborepo |
+| Deploy | Docker / Docker Compose |
+
+## Quick start
+
+**Primary (Docker, one command):**
+```bash
+cp .env.example .env   # fill in BETTER_AUTH_SECRET / Google OAuth creds for real use
+pnpm docker:up          # == docker compose up --build
+```
+This brings up Postgres, Redis, the API, and the web app together. Open **http://localhost:5173**. `pnpm docker:down` to stop.
+
+**Host-based alternative** (faster iteration, no full container rebuilds):
+```bash
+docker compose up -d postgres redis
+pnpm --filter api dev
+pnpm --filter web dev
+```
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `pnpm build` | Build all packages (turbo-orchestrated) |
+| `pnpm test` | Run all unit tests |
+| `pnpm lint` | Lint all packages |
+| `pnpm --filter web test:e2e` | Run the Playwright E2E suite (needs a dedicated `paytrack_test` database — see `CLAUDE.md`) |
+| `pnpm db:generate` / `pnpm db:migrate` | Generate/apply Drizzle migrations |
+| `pnpm docker:up` / `pnpm docker:down` | Start/stop the full Docker stack |
+
+## Project structure
+
+```
+apps/
+  web/       - frontend (Vite + React)
+  api/       - backend (NestJS)
+
+packages/
+  shared-schemas/   - Zod schemas + inferred types, shared by both apps
+  tsconfig/         - shared TypeScript configs
+  eslint-config/    - shared ESLint config
+```
+
+## Development
+
+This repo is set up for [Claude Code](https://claude.com/claude-code) with project-specific conventions: `.claude/rules/` (hard constraints), `.claude/skills/` (patterns and gotchas), and `.claude/agents/` (specialized subagents for architecture, frontend, backend, database, QA, and review work). See **[CLAUDE.md](./CLAUDE.md)** for the full workflow and conventions — worth a read even if you're not using Claude Code, since it documents real decisions and known gaps in the codebase.
