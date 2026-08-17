@@ -1,34 +1,68 @@
 import type { PropsWithChildren } from "react";
 import { Link } from "react-router-dom";
-import { signOut } from "@/lib/auth-client";
+import { Moon, Sun, User } from "lucide-react";
+import { useSession } from "@/lib/auth-client";
+import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { NotificationsBell } from "@/features/notifications/components/NotificationsBell";
+import { BurgerMenu } from "./BurgerMenu";
+import { Logo } from "./Logo";
+
+/** Small round avatar in the header, linking to the profile page. */
+function HeaderAvatar() {
+  const { data: session } = useSession();
+  const image = session?.user?.image;
+  const name = session?.user?.name;
+
+  return (
+    <Link
+      to="/profile"
+      className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-muted-foreground"
+      aria-label="Profile"
+    >
+      {image ? (
+        <img src={image} alt="" className="h-full w-full object-cover" />
+      ) : name ? (
+        <span className="text-sm font-medium">{name.charAt(0).toUpperCase()}</span>
+      ) : (
+        <User className="h-4 w-4" />
+      )}
+    </Link>
+  );
+}
 
 /**
  * Shared header/layout for every protected route. Extracted from the
  * near-identical header markup that used to be duplicated across
  * DashboardPage/SubscriptionsListPage/SettingsPage so the notifications
  * bell and nav links are consistent everywhere, not just on the dashboard.
+ *
+ * The header itself only holds Notifications/Theme/Profile/Burger — nav
+ * links and Sign out live inside `BurgerMenu` instead.
  */
 export function AppShell({ children }: PropsWithChildren) {
+  const { theme, toggleTheme } = useTheme();
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-8 py-4">
-          <Link to="/" className="text-lg font-semibold text-slate-900">
+          <Link to="/" className="flex items-center gap-2 text-lg font-semibold text-foreground">
+            <Logo size={24} />
             Paytrack
           </Link>
-          <div className="flex items-center gap-4">
-            <Link to="/subscriptions" className="text-sm font-medium text-slate-900 underline">
-              Subscriptions
-            </Link>
-            <Link to="/settings" className="text-sm font-medium text-slate-900 underline">
-              Settings
-            </Link>
+          <div className="flex items-center gap-3">
             <NotificationsBell />
-            <Button variant="outline" onClick={() => signOut()}>
-              Sign out
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
+            <HeaderAvatar />
+            <BurgerMenu />
           </div>
         </div>
       </header>

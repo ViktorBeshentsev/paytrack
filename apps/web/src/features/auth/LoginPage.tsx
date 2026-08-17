@@ -36,7 +36,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Log in to Paytrack</CardTitle>
@@ -58,21 +58,21 @@ export function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={submitting}>
               {submitting ? "Signing in..." : "Sign in"}
             </Button>
             <Button
               type="button"
               variant="outline"
-              onClick={() => signIn.social({ provider: "google" })}
+              onClick={() => signIn.social({ provider: "google", callbackURL: "/" })}
             >
               Continue with Google
             </Button>
           </form>
-          <p className="mt-4 text-center text-sm text-slate-500">
+          <p className="mt-4 text-center text-sm text-muted-foreground">
             No account?{" "}
-            <Link to="/register" className="font-medium text-slate-900 underline">
+            <Link to="/register" className="font-medium text-foreground underline">
               Register
             </Link>
           </p>

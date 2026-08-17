@@ -49,7 +49,7 @@ export function SettingsPage() {
                 ))}
               </Select>
               {mutation.isError && (
-                <p className="text-sm text-red-600">Failed to save. Please try again.</p>
+                <p className="text-sm text-destructive">Failed to save. Please try again.</p>
               )}
               {saved && <p className="text-sm text-emerald-600">Saved.</p>}
               <Button type="submit" disabled={mutation.isPending}>

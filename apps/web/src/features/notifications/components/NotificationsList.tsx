@@ -29,8 +29,8 @@ export function NotificationsList({ notifications, isLoading, isError }: Notific
 
   return (
     <div className="flex flex-col">
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-        <span className="text-sm font-semibold text-slate-900">Notifications</span>
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <span className="text-sm font-semibold text-foreground">Notifications</span>
         <Button
           variant="ghost"
           size="sm"
@@ -42,12 +42,12 @@ export function NotificationsList({ notifications, isLoading, isError }: Notific
       </div>
 
       <div className="max-h-96 overflow-y-auto">
-        {isLoading && <p className="p-4 text-sm text-slate-500">Loading...</p>}
+        {isLoading && <p className="p-4 text-sm text-muted-foreground">Loading...</p>}
         {!isLoading && isError && (
-          <p className="p-4 text-sm text-red-600">Failed to load notifications.</p>
+          <p className="p-4 text-sm text-destructive">Failed to load notifications.</p>
         )}
         {!isLoading && !isError && notifications.length === 0 && (
-          <p className="p-4 text-sm text-slate-500">You&apos;re all caught up.</p>
+          <p className="p-4 text-sm text-muted-foreground">You&apos;re all caught up.</p>
         )}
         {notifications.map((notification) => (
           <button
@@ -56,19 +56,19 @@ export function NotificationsList({ notifications, isLoading, isError }: Notific
             disabled={Boolean(notification.readAt) || markAsRead.isPending}
             onClick={() => markAsRead.mutate(notification.id)}
             className={cn(
-              "flex w-full flex-col gap-1 border-b border-slate-50 px-4 py-3 text-left text-sm transition-colors last:border-b-0 hover:bg-slate-50 disabled:cursor-default",
-              !notification.readAt && "bg-slate-50/60",
+              "flex w-full flex-col gap-1 border-b border-border px-4 py-3 text-left text-sm transition-colors last:border-b-0 hover:bg-muted disabled:cursor-default",
+              !notification.readAt && "bg-muted/60",
             )}
           >
             <span className="flex items-start gap-2">
               {!notification.readAt && (
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-900" />
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
               )}
-              <span className={notification.readAt ? "text-slate-500" : "text-slate-900"}>
+              <span className={notification.readAt ? "text-muted-foreground" : "text-foreground"}>
                 {notification.message}
               </span>
             </span>
-            <span className="pl-3.5 text-xs text-slate-400">
+            <span className="pl-3.5 text-xs text-muted-foreground">
               {formatRelativeTime(notification.createdAt)}
             </span>
           </button>

@@ -3,11 +3,13 @@ import { Link } from "react-router-dom";
 import type { SubscriptionStatus } from "@paytrack/shared-schemas";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/select";
 import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
 import { useSubscriptions } from "../hooks/useSubscriptions";
 import { useDeleteSubscription } from "../hooks/useDeleteSubscription";
+import type { Subscription } from "../types";
 
 function formatPrice(price: string, currency: string) {
   const value = Number(price);
@@ -20,6 +22,7 @@ export function SubscriptionsListPage() {
     status ? { status } : {},
   );
   const deleteSubscription = useDeleteSubscription();
+  const [pendingDelete, setPendingDelete] = useState<Subscription | null>(null);
 
   return (
     <AppShell>
@@ -46,10 +49,10 @@ export function SubscriptionsListPage() {
             </Select>
           </CardHeader>
           <CardContent>
-            {isLoading && <p className="text-sm text-slate-500">Loading...</p>}
-            {isError && <p className="text-sm text-red-600">Failed to load subscriptions.</p>}
+            {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
+            {isError && <p className="text-sm text-destructive">Failed to load subscriptions.</p>}
             {!isLoading && subscriptions?.length === 0 && (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 No subscriptions yet.{" "}
                 <Link to="/subscriptions/new" className="underline">
                   Add your first one
@@ -61,7 +64,7 @@ export function SubscriptionsListPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500">
+                    <tr className="border-b border-border text-muted-foreground">
                       <th className="py-2 pr-4 font-medium">Name</th>
                       <th className="py-2 pr-4 font-medium">Price</th>
                       <th className="py-2 pr-4 font-medium">Cycle</th>
@@ -72,11 +75,11 @@ export function SubscriptionsListPage() {
                   </thead>
                   <tbody>
                     {subscriptions.map((subscription) => (
-                      <tr key={subscription.id} className="border-b border-slate-100">
+                      <tr key={subscription.id} className="border-b border-border">
                         <td className="py-2 pr-4">
                           <Link
                             to={`/subscriptions/${subscription.id}`}
-                            className="font-medium text-slate-900 underline"
+                            className="font-medium text-foreground underline"
                           >
                             {subscription.name}
                           </Link>
@@ -100,11 +103,7 @@ export function SubscriptionsListPage() {
                             <Button
                               variant="destructive"
                               size="sm"
-                              onClick={() => {
-                                if (confirm(`Delete ${subscription.name}?`)) {
-                                  deleteSubscription.mutate(subscription.id);
-                                }
-                              }}
+                              onClick={() => setPendingDelete(subscription)}
                             >
                               Delete
                             </Button>
@@ -119,6 +118,17 @@ export function SubscriptionsListPage() {
           </CardContent>
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Delete ${pendingDelete?.name}?`}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          deleteSubscription.mutate(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
     </AppShell>
   );
 }

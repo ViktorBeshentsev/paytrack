@@ -12,7 +12,7 @@ export interface SpendOverTimePoint {
 
 export interface SpendByCategoryEntry {
   category: string;
-  totalMonthlySpend: number;
+  totalSpend: number;
 }
 
 export interface UpcomingRenewal {

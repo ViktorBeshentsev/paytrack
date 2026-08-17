@@ -11,7 +11,7 @@ export function SubscriptionNewPage() {
   return (
     <AppShell>
       <div className="flex max-w-xl flex-col gap-6">
-        <Link to="/subscriptions" className="text-sm text-slate-500 underline">
+        <Link to="/subscriptions" className="text-sm text-muted-foreground underline">
           &larr; Subscriptions
         </Link>
         <Card>
@@ -20,7 +20,7 @@ export function SubscriptionNewPage() {
           </CardHeader>
           <CardContent>
             {createSubscription.isError && (
-              <p className="mb-3 text-sm text-red-600">
+              <p className="mb-3 text-sm text-destructive">
                 {(createSubscription.error as Error).message}
               </p>
             )}

@@ -1,10 +1,55 @@
 @import "tailwindcss";
 
-@theme {
-  --color-background: 255 255 255;
-  --color-foreground: 15 23 42;
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --primary: #0f172a;
+  --primary-foreground: #ffffff;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --ring: #94a3b8;
+}
+
+.dark {
+  --background: #0d0d0d;
+  --foreground: #f8fafc;
+  --card: #1c1c20;
+  --card-foreground: #f8fafc;
+  --border: #46464d;
+  --input: #4a4a52;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --primary: #f8fafc;
+  --primary-foreground: #0f172a;
+  --destructive: #e66767;
+  --destructive-foreground: #1a1a19;
+  --ring: #52525b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
 }
 
 body {
-  @apply bg-white text-slate-900 antialiased;
+  @apply bg-background text-foreground antialiased;
 }

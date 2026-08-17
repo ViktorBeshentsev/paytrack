@@ -128,21 +128,31 @@ describe("DashboardService", () => {
   });
 
   describe("getSpendByCategory", () => {
-    it("groups monthly-equivalent spend by category", async () => {
+    it("groups monthly-equivalent spend by category, projected over the requested months", async () => {
       mockUserAndSubscriptions("USD", [
         makeSubscription({ id: "s1", category: "entertainment", price: "10.00" }),
         makeSubscription({ id: "s2", category: "entertainment", price: "5.00" }),
         makeSubscription({ id: "s3", category: "productivity", price: "20.00" }),
       ]);
 
-      const result = await service.getSpendByCategory(USER_ID);
+      const result = await service.getSpendByCategory(USER_ID, 6);
 
       expect(result).toEqual(
         expect.arrayContaining([
-          { category: "entertainment", totalMonthlySpend: 15 },
-          { category: "productivity", totalMonthlySpend: 20 },
+          { category: "entertainment", totalSpend: 90 },
+          { category: "productivity", totalSpend: 120 },
         ]),
       );
+    });
+
+    it("defaults to a 1-month projection equal to the flat monthly total when months=1", async () => {
+      mockUserAndSubscriptions("USD", [
+        makeSubscription({ id: "s1", category: "entertainment", price: "10.00" }),
+      ]);
+
+      const result = await service.getSpendByCategory(USER_ID, 1);
+
+      expect(result).toEqual([{ category: "entertainment", totalSpend: 10 }]);
     });
   });
 

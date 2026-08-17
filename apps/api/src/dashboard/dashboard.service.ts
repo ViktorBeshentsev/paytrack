@@ -17,7 +17,7 @@ export interface SpendOverTimePoint {
 
 export interface SpendByCategoryEntry {
   category: string;
-  totalMonthlySpend: number;
+  totalSpend: number;
 }
 
 export interface UpcomingRenewal {
@@ -130,7 +130,17 @@ export class DashboardService {
     return points;
   }
 
-  async getSpendByCategory(userId: string): Promise<SpendByCategoryEntry[]> {
+  /**
+   * `months` scales each category's monthly-equivalent cost into a
+   * projected total over that period (e.g. months=6 -> "what you're on
+   * track to spend on each category over the next 6 months"), so the
+   * dashboard's period selector actually changes the values shown —
+   * unlike `getSpendOverTime`, whose "months" only affects how many
+   * (identical) x-axis points are drawn, this doesn't reconstruct real
+   * historical spend either, it's still a projection from current
+   * active subscriptions.
+   */
+  async getSpendByCategory(userId: string, months: number): Promise<SpendByCategoryEntry[]> {
     const baseCurrency = await this.getBaseCurrency(userId);
     const active = await this.getActiveSubscriptions(userId);
 
@@ -141,8 +151,8 @@ export class DashboardService {
     }
 
     return [...totals.entries()]
-      .map(([category, totalMonthlySpend]) => ({ category, totalMonthlySpend }))
-      .sort((a, b) => b.totalMonthlySpend - a.totalMonthlySpend);
+      .map(([category, monthlyTotal]) => ({ category, totalSpend: monthlyTotal * months }))
+      .sort((a, b) => b.totalSpend - a.totalSpend);
   }
 
   async getUpcomingRenewals(userId: string, days: number): Promise<UpcomingRenewal[]> {

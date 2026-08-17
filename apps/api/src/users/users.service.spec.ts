@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DrizzleDb } from "../db/drizzle.module";
+import type { DashboardService } from "../dashboard/dashboard.service";
 import { UsersService } from "./users.service";
 
 /**
@@ -18,6 +19,18 @@ function chainable(result: unknown) {
       return obj;
     },
     returning: () => Promise.resolve(result),
+  };
+  return obj;
+}
+
+/** Chainable `select().from().where().limit()` mock, awaitable at any point (mirrors subscriptions.service.spec.ts). */
+function chainableSelect(result: unknown) {
+  const obj: Record<string, unknown> = {
+    from: () => obj,
+    where: () => obj,
+    limit: () => obj,
+    then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+      Promise.resolve(result).then(resolve, reject),
   };
   return obj;
 }
@@ -43,14 +56,25 @@ function makeUserRow(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 describe("UsersService", () => {
-  let db: { update: ReturnType<typeof vi.fn> };
+  let db: { update: ReturnType<typeof vi.fn>; select: ReturnType<typeof vi.fn> };
+  let dashboardService: { getSummary: ReturnType<typeof vi.fn> };
   let service: UsersService;
 
   beforeEach(() => {
     lastSetValues = undefined;
     lastWhereCondition = undefined;
-    db = { update: vi.fn() };
-    service = new UsersService(db as unknown as DrizzleDb);
+    db = { update: vi.fn(), select: vi.fn() };
+    dashboardService = {
+      getSummary: vi.fn().mockResolvedValue({
+        totalMonthlySpend: 10,
+        baseCurrency: "USD",
+        activeSubscriptionCount: 1,
+      }),
+    };
+    service = new UsersService(
+      db as unknown as DrizzleDb,
+      dashboardService as unknown as DashboardService,
+    );
   });
 
   it("updates the base currency for the current user", async () => {
@@ -89,5 +113,94 @@ describe("UsersService", () => {
     const result = await service.updateBaseCurrency(OTHER_USER_ID, "USD");
 
     expect(result).toBeUndefined();
+  });
+
+  describe("updateProfile", () => {
+    it("updates only the provided field(s) — image alone leaves baseCurrency untouched", async () => {
+      db.update.mockReturnValue(chainable([makeUserRow({ image: "data:image/png;base64,abc" })]));
+
+      await service.updateProfile(USER_ID, { image: "data:image/png;base64,abc" });
+
+      expect(lastSetValues).toMatchObject({ image: "data:image/png;base64,abc" });
+      expect(lastSetValues).not.toHaveProperty("baseCurrency");
+    });
+
+    it("can clear the avatar by setting image to null", async () => {
+      db.update.mockReturnValue(chainable([makeUserRow({ image: null })]));
+
+      await service.updateProfile(USER_ID, { image: null });
+
+      expect(lastSetValues).toMatchObject({ image: null });
+    });
+
+    it("updates both fields when both are provided", async () => {
+      db.update.mockReturnValue(chainable([makeUserRow()]));
+
+      await service.updateProfile(USER_ID, { baseCurrency: "JPY", image: "data:x" });
+
+      expect(lastSetValues).toMatchObject({ baseCurrency: "JPY", image: "data:x" });
+    });
+  });
+
+  describe("getProfile", () => {
+    it("returns undefined when the user no longer exists", async () => {
+      db.select.mockReturnValue(chainableSelect([]));
+
+      const result = await service.getProfile(OTHER_USER_ID);
+
+      expect(result).toBeUndefined();
+      expect(dashboardService.getSummary).not.toHaveBeenCalled();
+    });
+
+    it("estimates total spend as monthly total x months since joining, minimum 1 month for a same-month signup", async () => {
+      const now = new Date();
+      db.select.mockReturnValue(chainableSelect([makeUserRow({ createdAt: now })]));
+      dashboardService.getSummary.mockResolvedValue({
+        totalMonthlySpend: 25,
+        baseCurrency: "USD",
+        activeSubscriptionCount: 2,
+      });
+
+      const result = await service.getProfile(USER_ID);
+
+      expect(result).toMatchObject({
+        estimatedTotalSpent: 25,
+        activeSubscriptionCount: 2,
+      });
+    });
+
+    it("multiplies by the number of full months elapsed for an older account", async () => {
+      const now = new Date();
+      const createdAt = new Date(now.getFullYear(), now.getMonth() - 5, now.getDate());
+      db.select.mockReturnValue(chainableSelect([makeUserRow({ createdAt })]));
+      dashboardService.getSummary.mockResolvedValue({
+        totalMonthlySpend: 10,
+        baseCurrency: "USD",
+        activeSubscriptionCount: 1,
+      });
+
+      const result = await service.getProfile(USER_ID);
+
+      // 5 full months back + the current (6th) month = 6 months elapsed.
+      expect(result?.estimatedTotalSpent).toBe(60);
+    });
+
+    it("includes name, email, image and createdAt straight from the user row", async () => {
+      const createdAt = new Date("2026-01-15T00:00:00.000Z");
+      db.select.mockReturnValue(
+        chainableSelect([
+          makeUserRow({ name: "Grace", email: "grace@example.com", image: "data:x", createdAt }),
+        ]),
+      );
+
+      const result = await service.getProfile(USER_ID);
+
+      expect(result).toMatchObject({
+        name: "Grace",
+        email: "grace@example.com",
+        image: "data:x",
+        createdAt: createdAt.toISOString(),
+      });
+    });
   });
 });

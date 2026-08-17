@@ -7,5 +7,6 @@ import { DashboardService } from "./dashboard.service";
   imports: [FxRatesModule],
   controllers: [DashboardController],
   providers: [DashboardService],
+  exports: [DashboardService],
 })
 export class DashboardModule {}

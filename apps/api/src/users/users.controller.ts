@@ -1,4 +1,4 @@
-import { Body, Controller, Patch } from "@nestjs/common";
+import { Body, Controller, Get, Patch } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { AuthUser } from "../auth/session-auth.guard";
 import { CurrentUser } from "../auth/current-user.decorator";
@@ -10,8 +10,13 @@ import { UsersService } from "./users.service";
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @Get("me")
+  getMe(@CurrentUser() user: AuthUser) {
+    return this.usersService.getProfile(user!.id);
+  }
+
   @Patch("me")
   updateMe(@CurrentUser() user: AuthUser, @Body() body: UpdateUserDto) {
-    return this.usersService.updateBaseCurrency(user!.id, body.baseCurrency);
+    return this.usersService.updateProfile(user!.id, body);
   }
 }

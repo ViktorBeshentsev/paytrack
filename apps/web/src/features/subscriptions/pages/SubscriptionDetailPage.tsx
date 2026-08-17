@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AppShell } from "@/components/layout/AppShell";
 import { SubscriptionForm } from "../components/SubscriptionForm";
 import { useSubscription } from "../hooks/useSubscription";
@@ -13,16 +15,17 @@ export function SubscriptionDetailPage() {
   const { data: subscription, isLoading, isError } = useSubscription(id);
   const updateSubscription = useUpdateSubscription(id ?? "");
   const deleteSubscription = useDeleteSubscription();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   return (
     <AppShell>
       <div className="flex max-w-xl flex-col gap-6">
-        <Link to="/subscriptions" className="text-sm text-slate-500 underline">
+        <Link to="/subscriptions" className="text-sm text-muted-foreground underline">
           &larr; Subscriptions
         </Link>
 
-        {isLoading && <p className="text-sm text-slate-500">Loading...</p>}
-        {isError && <p className="text-sm text-red-600">Subscription not found.</p>}
+        {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
+        {isError && <p className="text-sm text-destructive">Subscription not found.</p>}
 
         {subscription && (
           <Card>
@@ -31,20 +34,14 @@ export function SubscriptionDetailPage() {
               <Button
                 variant="destructive"
                 size="sm"
-                onClick={() => {
-                  if (confirm(`Delete ${subscription.name}?`)) {
-                    deleteSubscription.mutate(subscription.id, {
-                      onSuccess: () => navigate("/subscriptions"),
-                    });
-                  }
-                }}
+                onClick={() => setConfirmingDelete(true)}
               >
                 Delete
               </Button>
             </CardHeader>
             <CardContent>
               {updateSubscription.isError && (
-                <p className="mb-3 text-sm text-red-600">
+                <p className="mb-3 text-sm text-destructive">
                   {(updateSubscription.error as Error).message}
                 </p>
               )}
@@ -63,6 +60,20 @@ export function SubscriptionDetailPage() {
           </Card>
         )}
       </div>
+
+      {subscription && (
+        <ConfirmDialog
+          open={confirmingDelete}
+          title={`Delete ${subscription.name}?`}
+          onConfirm={() => {
+            deleteSubscription.mutate(subscription.id, {
+              onSuccess: () => navigate("/subscriptions"),
+            });
+            setConfirmingDelete(false);
+          }}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
     </AppShell>
   );
 }

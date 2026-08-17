@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { useTheme } from "@/lib/theme";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { RegisterPage } from "@/features/auth/RegisterPage";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
@@ -7,8 +8,15 @@ import { SubscriptionsListPage } from "@/features/subscriptions/pages/Subscripti
 import { SubscriptionNewPage } from "@/features/subscriptions/pages/SubscriptionNewPage";
 import { SubscriptionDetailPage } from "@/features/subscriptions/pages/SubscriptionDetailPage";
 import { SettingsPage } from "@/features/settings/pages/SettingsPage";
+import { ProfilePage } from "@/features/profile/pages/ProfilePage";
 
 export function App() {
+  // Mounted for every route (unlike AppShell, which only wraps protected
+  // pages) so the persisted/system theme is applied to the <html> element
+  // on unauthenticated pages (login/register) too, not just once a
+  // protected page happens to render.
+  useTheme();
+
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -50,6 +58,14 @@ export function App() {
         element={
           <ProtectedRoute>
             <SettingsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <ProfilePage />
           </ProtectedRoute>
         }
       />

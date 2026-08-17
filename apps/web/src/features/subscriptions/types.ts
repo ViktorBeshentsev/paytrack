@@ -1,4 +1,9 @@
-import type { BillingCycle, Currency, SubscriptionStatus } from "@paytrack/shared-schemas";
+import type {
+  BillingCycle,
+  Currency,
+  SubscriptionCategory,
+  SubscriptionStatus,
+} from "@paytrack/shared-schemas";
 
 /**
  * Shape returned by the API for a subscription row. Mirrors
@@ -14,7 +19,7 @@ export interface Subscription {
   currency: Currency;
   billingCycle: BillingCycle;
   customIntervalDays: number | null;
-  category: string;
+  category: SubscriptionCategory;
   nextRenewalDate: string;
   status: SubscriptionStatus;
   notes: string | null;

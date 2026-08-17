@@ -36,9 +36,12 @@ test.describe("subscriptions CRUD", () => {
     const updatedRow = page.locator("tr", { hasText: subName });
     await expect(updatedRow).toContainText("$21.50");
 
-    // Delete — handle the native confirm() dialog
-    page.once("dialog", (dialog) => dialog.accept());
+    // Delete — confirm via the custom Yes/No modal (not a native dialog)
     await updatedRow.getByRole("button", { name: "Delete" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
 
     await expect(page.locator("tr", { hasText: subName })).toHaveCount(0);
   });

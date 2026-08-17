@@ -16,6 +16,28 @@ export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
 export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>;
 
 /**
+ * Fixed category list — built from what's already in real use plus common
+ * gaps, so a subscription's category is picked from a select, not typed
+ * freehand. Values stay lowercase to match pre-existing data in the DB
+ * (the `category` column itself is a plain `text` column, no migration
+ * needed — only this input-validation schema is now an enum).
+ */
+export const SUBSCRIPTION_CATEGORIES = [
+  "entertainment",
+  "software",
+  "utilities",
+  "fitness",
+  "finance",
+  "food",
+  "shopping",
+  "education",
+  "productivity",
+  "other",
+] as const;
+export const subscriptionCategorySchema = z.enum(SUBSCRIPTION_CATEGORIES);
+export type SubscriptionCategory = z.infer<typeof subscriptionCategorySchema>;
+
+/**
  * Base fields shared by create/update. `customIntervalDays` is required
  * only when billingCycle === "custom" — enforced via superRefine below.
  */
@@ -25,7 +47,7 @@ const subscriptionBaseShape = {
   currency: currencySchema,
   billingCycle: billingCycleSchema,
   customIntervalDays: z.coerce.number().int().positive().optional(),
-  category: z.string().trim().min(1).max(100),
+  category: subscriptionCategorySchema,
   // Plain ISO "YYYY-MM-DD" string — matches the HTML date input's value and
   // the Drizzle `date` column's string mode, so no Date <-> string
   // conversion (and no OpenAPI JSON-schema-for-Date issues) is needed
@@ -73,6 +95,6 @@ export type UpdateSubscriptionInput = z.infer<typeof updateSubscriptionSchema>;
  */
 export const listSubscriptionsQuerySchema = z.object({
   status: subscriptionStatusSchema.optional(),
-  category: z.string().trim().min(1).max(100).optional(),
+  category: subscriptionCategorySchema.optional(),
 });
 export type ListSubscriptionsQuery = z.infer<typeof listSubscriptionsQuerySchema>;

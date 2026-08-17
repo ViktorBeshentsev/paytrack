@@ -25,8 +25,8 @@ export class DashboardController {
   }
 
   @Get("spend-by-category")
-  getSpendByCategory(@CurrentUser() user: AuthUser) {
-    return this.dashboardService.getSpendByCategory(user!.id);
+  getSpendByCategory(@CurrentUser() user: AuthUser, @Query("months") months?: string) {
+    return this.dashboardService.getSpendByCategory(user!.id, parseIntWithDefault(months, 12));
   }
 
   @Get("upcoming-renewals")

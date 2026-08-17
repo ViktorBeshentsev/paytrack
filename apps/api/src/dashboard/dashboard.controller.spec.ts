@@ -59,6 +59,16 @@ describe("DashboardController", () => {
     expect(service.getSpendOverTime).toHaveBeenCalledWith(USER.id, 6);
   });
 
+  it("defaults spend-by-category to 12 months when no query param is given", async () => {
+    await controller.getSpendByCategory(USER, undefined);
+    expect(service.getSpendByCategory).toHaveBeenCalledWith(USER.id, 12);
+  });
+
+  it("parses a valid months value for spend-by-category", async () => {
+    await controller.getSpendByCategory(USER, "9");
+    expect(service.getSpendByCategory).toHaveBeenCalledWith(USER.id, 9);
+  });
+
   it("defaults upcoming-renewals to 30 days when no query param is given", async () => {
     await controller.getUpcomingRenewals(USER, undefined);
     expect(service.getUpcomingRenewals).toHaveBeenCalledWith(USER.id, 30);

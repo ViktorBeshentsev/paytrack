@@ -1,9 +1,20 @@
+import type { ReactElement } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createSubscriptionSchema, updateSubscriptionSchema } from "@paytrack/shared-schemas";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { apiClient } from "@/lib/api-client";
+import { withQueryClient } from "@/test/query-client";
 import { SubscriptionForm } from "./SubscriptionForm";
 import type { Subscription } from "../types";
+
+vi.mock("@/lib/api-client", () => ({
+  apiClient: { get: vi.fn(), post: vi.fn() },
+}));
+
+function renderForm(ui: ReactElement) {
+  return render(ui, { wrapper: withQueryClient() });
+}
 
 function makeSubscription(overrides: Partial<Subscription> = {}): Subscription {
   return {
@@ -25,15 +36,20 @@ function makeSubscription(overrides: Partial<Subscription> = {}): Subscription {
 }
 
 describe("SubscriptionForm", () => {
+  beforeEach(() => {
+    vi.mocked(apiClient.get).mockReset().mockResolvedValue([]);
+    vi.mocked(apiClient.post).mockReset();
+  });
+
   it("does not show the custom-interval field for the default 'monthly' billing cycle", () => {
-    render(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+    renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
 
     expect(screen.queryByLabelText(/interval \(days\)/i)).not.toBeInTheDocument();
   });
 
   it("reveals the custom-interval-days field once billingCycle is switched to 'custom'", async () => {
     const user = userEvent.setup();
-    render(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+    renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
 
     await user.selectOptions(screen.getByLabelText(/billing cycle/i), "custom");
 
@@ -43,7 +59,7 @@ describe("SubscriptionForm", () => {
   it("blocks submit in create mode when customIntervalDays is left blank for a 'custom' billing cycle", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
+    renderForm(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
 
     await user.type(screen.getByLabelText(/^name$/i), "Gym");
     await user.type(screen.getByLabelText(/price/i), "20");
@@ -85,7 +101,7 @@ describe("SubscriptionForm", () => {
   it("submits successfully in create mode once customIntervalDays is filled in for a 'custom' billing cycle", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
+    renderForm(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
 
     await user.type(screen.getByLabelText(/^name$/i), "Gym");
     await user.type(screen.getByLabelText(/price/i), "20");
@@ -101,10 +117,108 @@ describe("SubscriptionForm", () => {
     });
   });
 
+  it("fills name and category when a popular-service tile is clicked", async () => {
+    const user = userEvent.setup();
+    renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: /netflix/i }));
+
+    expect(screen.getByLabelText(/^name$/i)).toHaveValue("Netflix");
+    expect(screen.getByLabelText(/category/i)).toHaveValue("entertainment");
+  });
+
+  it("only shows the first 12 popular services until 'Show more' is clicked", async () => {
+    const user = userEvent.setup();
+    renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+
+    expect(screen.queryByRole("button", { name: /duolingo/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /show more/i }));
+
+    expect(screen.getByRole("button", { name: /duolingo/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /show less/i }));
+
+    expect(screen.queryByRole("button", { name: /duolingo/i })).not.toBeInTheDocument();
+  });
+
+  describe("name autocomplete", () => {
+    it("shows backend suggestions after the debounce settles and fills name+category when one is picked", async () => {
+      const user = userEvent.setup();
+      vi.mocked(apiClient.get).mockResolvedValue([
+        { id: "known-1", name: "Nettest Plus", domain: "nettest.com", category: "software" },
+      ]);
+      renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+
+      await user.type(screen.getByLabelText(/^name$/i), "Nettest");
+
+      const suggestion = await screen.findByRole(
+        "button",
+        { name: /nettest plus/i },
+        { timeout: 2000 },
+      );
+      await user.click(suggestion);
+
+      expect(screen.getByLabelText(/^name$/i)).toHaveValue("Nettest Plus");
+      expect(screen.getByLabelText(/category/i)).toHaveValue("software");
+    });
+
+    it("offers to add the typed name as a new service when nothing matches, and creates it", async () => {
+      const user = userEvent.setup();
+      vi.mocked(apiClient.get).mockResolvedValue([]);
+      vi.mocked(apiClient.post).mockResolvedValue({
+        id: "known-2",
+        name: "Totally New Service",
+        domain: null,
+        category: "other",
+      });
+      renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+
+      await user.type(screen.getByLabelText(/^name$/i), "Totally New Service");
+
+      const addButton = await screen.findByRole(
+        "button",
+        { name: /add as new service/i },
+        { timeout: 2000 },
+      );
+      await user.click(addButton);
+
+      expect(apiClient.post).toHaveBeenCalledWith("/api/known-services", {
+        name: "Totally New Service",
+        category: "other",
+      });
+    });
+  });
+
+  it("does not show the popular-services quick-pick in edit mode", () => {
+    renderForm(
+      <SubscriptionForm mode="edit" defaultValues={makeSubscription()} onSubmit={vi.fn()} />,
+    );
+
+    expect(screen.queryByText(/popular services/i)).not.toBeInTheDocument();
+  });
+
+  it("renders category as a select (not a free-text input) and submits the chosen value", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderForm(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
+
+    const categoryField = screen.getByLabelText(/category/i);
+    expect(categoryField.tagName).toBe("SELECT");
+
+    await user.type(screen.getByLabelText(/^name$/i), "Gym");
+    await user.type(screen.getByLabelText(/price/i), "20");
+    await user.selectOptions(categoryField, "fitness");
+    await user.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ category: "fitness" });
+  });
+
   it("blocks submit in create mode when the required name field is empty (createSubscriptionSchema)", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
+    renderForm(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
 
     await user.type(screen.getByLabelText(/price/i), "20");
     await user.click(screen.getByRole("button", { name: /save/i }));
@@ -116,7 +230,7 @@ describe("SubscriptionForm", () => {
   it("still rejects an empty (but present) name field in edit mode, since partial() only exempts fully-omitted keys, not empty strings", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(
+    renderForm(
       <SubscriptionForm mode="edit" defaultValues={makeSubscription()} onSubmit={onSubmit} />,
     );
 

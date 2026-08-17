@@ -29,6 +29,20 @@
       "when": 1786949601321,
       "tag": "0003_petite_lifeguard",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1786979071797,
+      "tag": "0004_huge_hitman",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1786979894072,
+      "tag": "0005_seed-more-known-services",
+      "breakpoints": true
     }
   ]
 }

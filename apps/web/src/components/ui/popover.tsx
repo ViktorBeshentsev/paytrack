@@ -46,7 +46,7 @@ export function Popover({ trigger, children, align = "end", className }: Popover
       {open && (
         <div
           className={cn(
-            "absolute z-50 mt-2 w-80 rounded-lg border border-slate-200 bg-white shadow-lg",
+            "absolute z-50 mt-2 w-80 rounded-lg border border-border bg-card text-card-foreground shadow-lg",
             align === "end" ? "right-0" : "left-0",
             className,
           )}

@@ -50,6 +50,18 @@ export async function createAuth(db: DrizzleDb, env: BetterAuthEnv) {
         clientSecret: env.googleClientSecret,
       },
     },
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google"],
+        // This app has no email-verification flow, so email/password users
+        // are permanently emailVerified: false — without this, Better
+        // Auth's default `requireLocalEmailVerified: true` would block
+        // linking a Google account to an existing email/password account
+        // regardless of `trustedProviders`.
+        requireLocalEmailVerified: false,
+      },
+    },
     user: {
       additionalFields: {
         baseCurrency: {
