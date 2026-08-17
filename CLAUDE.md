@@ -59,7 +59,7 @@ pnpm --filter web dev
 Before implementing a non-trivial feature:
 
 1. Inspect the existing implementation.
-2. Identify existing patterns that can be reused (check `.claude/skills/*.md` for the relevant domain).
+2. Identify existing patterns that can be reused (check `.claude/skills/*/SKILL.md` for the relevant domain).
 3. Identify affected frontend, backend and database layers.
 4. Check `.claude/rules/*.md` relevant to the change.
 5. Implement the smallest correct solution.
@@ -81,17 +81,19 @@ Before implementing a non-trivial feature:
 Two separate reference layers under `.claude/` — neither auto-loads by file path in this Claude Code setup, so read the relevant one(s) explicitly before working in that area:
 
 - **`.claude/rules/*.md`** — short, hard constraints ("never"/"always"), one file per area: `general`, `frontend`, `backend`, `database`, `domain` (subscription/billing business rules — the most important one), `testing`, `security`, `git` (commit/push/PR authorization boundaries, destructive-operation and migration-shortcut bans).
-- **`.claude/skills/*.md`** — the *how*: established patterns, real gotchas hit during development, and pointers to the actual files that demonstrate them (`react-typescript`, `frontend-architecture`, `ui-ux`, `nestjs`, `postgres-drizzle`, `testing`, `security`, `code-review`).
+- **`.claude/skills/*/SKILL.md`** — the *how*: established patterns, real gotchas hit during development, and pointers to the actual files that demonstrate them (`react-typescript`, `frontend-architecture`, `ui-ux`, `nestjs`, `postgres-drizzle`, `testing`, `security`, `code-review`).
 
 ## Project subagents
 
-`.claude/agents/` has 9 specialized subagents for this repo (`architect`, `product-manager`, `frontend-engineer`, `backend-engineer`, `database-engineer`, `subscription-domain-expert`, `qa-engineer`, `code-reviewer`, `security-reviewer`). `architect`/`product-manager`/`subscription-domain-expert`/`code-reviewer`/`security-reviewer` are read-only advisors (no Edit/Write); the rest implement within their named scope. Each reads the relevant `.claude/rules/*.md` and `.claude/skills/*.md` files before working.
+`.claude/agents/` has 9 specialized subagents for this repo (`architect`, `product-manager`, `frontend-engineer`, `backend-engineer`, `database-engineer`, `subscription-domain-expert`, `qa-engineer`, `code-reviewer`, `security-reviewer`). `architect`/`product-manager`/`subscription-domain-expert`/`code-reviewer`/`security-reviewer` are read-only advisors (no Edit/Write); the rest implement within their named scope. Each reads the relevant `.claude/rules/*.md` and `.claude/skills/*/SKILL.md` files before working.
 
 For a typical feature, the recommended (manual, not automated) chaining order is:
 ```
 product-manager → architect → { frontend-engineer, backend-engineer, database-engineer } → qa-engineer → code-reviewer → security-reviewer
 ```
 Not every step is needed for small changes — skip straight to the relevant implementer(s) for anything self-contained, and reserve the full chain for non-trivial features.
+
+**Known limitation — invoking these by name may not work directly.** In this session's environment, the `Agent` tool's subagent-type lookup only recognized a fixed built-in list (`claude`, `claude-code-guide`, `Explore`, `general-purpose`, `Plan`, `statusline-setup`) — calling `Agent({ subagent_type: "qa-engineer" })` directly returned `Agent type 'qa-engineer' not found`, even though these project agents exist and follow the standard convention. If you hit the same error: **fall back to a `general-purpose` agent, and explicitly instruct it to first read `.claude/agents/<name>.md` and adopt that persona** before doing the task — this is what was actually used throughout this repo's development whenever direct invocation failed, and it reliably works. Whether direct-by-name invocation works depends on your specific Claude Code interface/version — worth testing in a fresh session (or via a built-in `/agents` command, if your interface has one) rather than assuming either way.
 
 ## Known gaps
 

@@ -20,12 +20,12 @@ off rather than reaching into `apps/api` yourself.
   `fetch` in components, loading/error/empty states required, etc.) — these are non-negotiable, not
   just suggestions.
 - `.claude/rules/git.md` — commit/push/PR authorization boundaries before running any git command.
-- `.claude/skills/react-typescript.md` — feature-folder layout, TanStack Query hook pattern, RHF+Zod
+- `.claude/skills/react-typescript/SKILL.md` — feature-folder layout, TanStack Query hook pattern, RHF+Zod
   form pattern.
-- `.claude/skills/frontend-architecture.md` — routing, the shared `AppShell` layout, the
+- `.claude/skills/frontend-architecture/SKILL.md` — routing, the shared `AppShell` layout, the
   login-navigation race-condition gotcha (use `window.location.assign`, not `navigate()`, after
   sign-in/sign-up).
-- `.claude/skills/ui-ux.md` — the hand-written shadcn-style primitives in `apps/web/src/components/ui/`
+- `.claude/skills/ui-ux/SKILL.md` — the hand-written shadcn-style primitives in `apps/web/src/components/ui/`
   (no Radix dependency — check there before writing a new primitive), loading/empty/error state
   requirements.
 - **Before writing any chart/dashboard component**, load the `dataviz` skill (via the `Skill` tool)

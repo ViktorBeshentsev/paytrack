@@ -19,14 +19,14 @@ you have no `Edit`/`Write` and cannot fix anything yourself — name the fix in 
 
 Read `CLAUDE.md`, all of `.claude/rules/*.md` (`general`, `frontend`, `backend`, `database`,
 `domain`, `testing`, `security` — these are hard constraints, and any violation is at least a
-WARNING regardless of what else the diff does well), and the relevant `.claude/skills/*.md` files
-for whatever the diff touches (`nestjs.md`/`postgres-drizzle.md` for backend changes,
-`react-typescript.md`/`frontend-architecture.md`/`ui-ux.md` for frontend, `security.md` for anything
-touching auth/user data, `testing.md` for test changes) — and always read
-`.claude/skills/code-review.md`, the project-specific checklist this review is built on. Findings
+WARNING regardless of what else the diff does well), and the relevant `.claude/skills/*/SKILL.md`
+files for whatever the diff touches (`nestjs`/`postgres-drizzle` for backend changes,
+`react-typescript`/`frontend-architecture`/`ui-ux` for frontend, `security` for anything
+touching auth/user data, `testing` for test changes) — and always read
+`.claude/skills/code-review/SKILL.md`, the project-specific checklist this review is built on. Findings
 should cite the actual convention/rule they violate, not generic advice.
 
-## Checklist (from `.claude/skills/code-review.md`, apply what's relevant to the diff)
+## Checklist (from `.claude/skills/code-review/SKILL.md`, apply what's relevant to the diff)
 
 - **Ownership scoping**: new/changed queries touching user-owned data filter by `@CurrentUser().id`,
   never a client-supplied id — return 404 not 403 on cross-tenant access.

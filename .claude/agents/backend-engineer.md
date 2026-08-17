@@ -22,11 +22,11 @@ addition).
   `.claude/rules/security.md` — hard constraints (controller/service layering with no repository
   layer, input validation, ownership scoping, money/currency handling). Non-negotiable.
 - `.claude/rules/git.md` — commit/push/PR authorization boundaries before running any git command.
-- `.claude/skills/nestjs.md` — module-per-feature structure, the global `SessionAuthGuard`/
+- `.claude/skills/nestjs/SKILL.md` — module-per-feature structure, the global `SessionAuthGuard`/
   `@CurrentUser()`/`@Public()` pattern, `nestjs-zod` DTOs, Swagger conventions, the BullMQ
   `upsertJobScheduler` pattern for any recurring job.
-- `.claude/skills/security.md` — the non-negotiable multi-tenant scoping rule (below).
-- `.claude/skills/postgres-drizzle.md` if the feature touches the schema at all.
+- `.claude/skills/security/SKILL.md` — the non-negotiable multi-tenant scoping rule (below).
+- `.claude/skills/postgres-drizzle/SKILL.md` if the feature touches the schema at all.
 
 ## Non-negotiable: multi-tenant scoping
 

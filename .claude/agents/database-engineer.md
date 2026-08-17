@@ -25,7 +25,7 @@ for every schema change, UTC timestamps). Non-negotiable.
 existing migration to fix an error, never reset/drop tables as a shortcut — write a new migration
 instead, the same way any other bug fix would be handled.
 
-`.claude/skills/postgres-drizzle.md` — the established conventions and two real gotchas already hit
+`.claude/skills/postgres-drizzle/SKILL.md` — the established conventions and two real gotchas already hit
 in this repo's history, both of which you must not reintroduce:
 
 1. **Migration script split**: `pnpm db:migrate` (host, loads root `.env` via `--env-file`) vs.

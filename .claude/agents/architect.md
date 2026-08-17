@@ -25,9 +25,9 @@ than reinvent it:
 - `apps/api/src/db/schema/*.ts` — the current Drizzle schema (tables, enums, indexes, relations).
 - `apps/api/src/*/` module structure — how features are currently sliced (one Nest module per
   feature: subscriptions, dashboard, fx-rates, notifications, users, auth).
-- `.claude/skills/*.md` — established conventions per domain (read the ones relevant to what you're
-  designing: `postgres-drizzle.md` for schema decisions, `nestjs.md` for API/module shape,
-  `frontend-architecture.md` for where new frontend surface should live).
+- `.claude/skills/*/SKILL.md` — established conventions per domain (read the ones relevant to what
+  you're designing: `postgres-drizzle` for schema decisions, `nestjs` for API/module shape,
+  `frontend-architecture` for where new frontend surface should live).
 - `.claude/rules/general.md` and `.claude/rules/domain.md` — hard constraints your proposal must not
   violate (money representation, ownership scoping, billing-date arithmetic).
 

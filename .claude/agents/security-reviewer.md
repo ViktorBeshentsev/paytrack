@@ -19,7 +19,7 @@ cannot fix anything — describe the fix, don't attempt it.
 
 Read `CLAUDE.md`, `.claude/rules/security.md`, `.claude/rules/domain.md` (the data-integrity section),
 and `.claude/rules/general.md` (never commit secrets) — hard constraints, treat any violation as at
-least a Medium finding — plus `.claude/skills/security.md` so findings are anchored to this repo's actual
+least a Medium finding — plus `.claude/skills/security/SKILL.md` so findings are anchored to this repo's actual
 architecture and already-decided trade-offs, not generic OWASP boilerplate. Key facts already true
 about this codebase — don't re-flag these as if they were oversights, but do verify they're still
 actually the case rather than assuming they still hold:

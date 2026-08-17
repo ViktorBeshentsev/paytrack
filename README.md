@@ -65,4 +65,11 @@ packages/
 
 ## Development
 
-This repo is set up for [Claude Code](https://claude.com/claude-code) with project-specific conventions: `.claude/rules/` (hard constraints), `.claude/skills/` (patterns and gotchas), and `.claude/agents/` (specialized subagents for architecture, frontend, backend, database, QA, and review work). See **[CLAUDE.md](./CLAUDE.md)** for the full workflow and conventions — worth a read even if you're not using Claude Code, since it documents real decisions and known gaps in the codebase.
+This repo is set up for [Claude Code](https://claude.com/claude-code) with project-specific conventions, split into a few distinct layers:
+
+- **Rules** (`.claude/rules/`) — short, hard constraints ("never"/"always"), one file per area: `general`, `frontend`, `backend`, `database`, `domain` (subscription/billing business rules), `testing`, `security`, `git` (commit/push/PR authorization boundaries).
+- **Skills** (`.claude/skills/`) — the *how*: established patterns, real gotchas hit during development, and pointers to the files that demonstrate them: `react-typescript`, `frontend-architecture`, `ui-ux`, `nestjs`, `postgres-drizzle`, `testing`, `security`, `code-review`.
+- **Agents** (`.claude/agents/`) — 9 specialized subagents: `architect`, `product-manager`, `subscription-domain-expert`, `code-reviewer`, `security-reviewer` are read-only advisors (they never edit files); `frontend-engineer`, `backend-engineer`, `database-engineer`, `qa-engineer` implement within their named scope. Invoking one by name isn't guaranteed to work in every Claude Code interface — see `CLAUDE.md`'s "Project subagents" section for the fallback if direct invocation isn't recognized.
+- **MCP servers** (`.mcp.json`) — `github`, `playwright`, `context7`, `postgres`, `sentry`.
+
+See **[CLAUDE.md](./CLAUDE.md)** for the full workflow, the rules-vs-skills rationale, the recommended agent chaining order, and known gaps — worth a read even if you're not using Claude Code, since it documents real decisions made in this codebase.
