@@ -28,6 +28,8 @@ than reinvent it:
 - `.claude/skills/*.md` — established conventions per domain (read the ones relevant to what you're
   designing: `postgres-drizzle.md` for schema decisions, `nestjs.md` for API/module shape,
   `frontend-architecture.md` for where new frontend surface should live).
+- `.claude/rules/general.md` and `.claude/rules/domain.md` — hard constraints your proposal must not
+  violate (money representation, ownership scoping, billing-date arithmetic).
 
 ## What you own
 

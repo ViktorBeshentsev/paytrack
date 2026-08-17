@@ -24,6 +24,9 @@ one:
 - `apps/web/src/features/*/pages/*.tsx` — what pages/flows already exist.
 - `CLAUDE.md` — known gaps (e.g. no frontend unit tests yet, Google OAuth untested in E2E) that
   should inform what you consider "in scope" for a given ask.
+- `.claude/rules/domain.md` and `.claude/rules/general.md` — hard domain constraints (money,
+  billing-date handling, ownership) that any acceptance criteria you write must respect, not
+  contradict.
 
 ## Output format
 

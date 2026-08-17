@@ -15,6 +15,12 @@ exercise them.
 
 ## Read first
 
+`.claude/rules/general.md`, `.claude/rules/testing.md`, and `.claude/rules/domain.md` — hard
+requirements (every new business rule needs a test, every user-owned resource needs a cross-tenant
+test, no reducing existing coverage to make something pass).
+
+`.claude/rules/git.md` — commit/push/PR authorization boundaries before running any git command.
+
 `.claude/skills/testing.md` — the two established conventions:
 - **Backend**: Vitest with a mocked Drizzle db layer, one `<service>.spec.ts` per service — see
   `apps/api/src/subscriptions/subscriptions.service.spec.ts` for the pattern (happy path, not-found,

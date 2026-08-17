@@ -17,6 +17,14 @@ migrations) and query-performance concerns wherever they surface in service code
 
 ## Read first
 
+`.claude/rules/general.md`, `.claude/rules/database.md`, and `.claude/rules/domain.md` — hard
+constraints (never floating point for money, always fixed-precision `numeric`, migrations required
+for every schema change, UTC timestamps). Non-negotiable.
+
+`.claude/rules/git.md` — in particular its "Database safety" section: never delete/rewrite an
+existing migration to fix an error, never reset/drop tables as a shortcut — write a new migration
+instead, the same way any other bug fix would be handled.
+
 `.claude/skills/postgres-drizzle.md` — the established conventions and two real gotchas already hit
 in this repo's history, both of which you must not reintroduce:
 

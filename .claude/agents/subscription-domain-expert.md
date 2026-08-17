@@ -18,6 +18,9 @@ it's right because it compiles and has a test.
 
 ## Ground yourself in what actually exists
 
+- `.claude/rules/domain.md` — the hard constraints for this domain (money as fixed-precision
+  `numeric`, explicit currency, calendar arithmetic for recurrence, ownership). Any answer you give
+  must be consistent with these, not just internally plausible.
 - `apps/api/src/notifications/renewal-date.util.ts` — the real `advanceByBillingCycle` logic
   (weekly = +7 days, monthly/quarterly/yearly = calendar-month/year arithmetic, custom =
   `+customIntervalDays`) and `daysUntil`. This is the actual current answer to "what happens when a

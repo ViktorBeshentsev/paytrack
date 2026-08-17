@@ -16,6 +16,10 @@ off rather than reaching into `apps/api` yourself.
 
 ## Read first
 
+- `.claude/rules/general.md` and `.claude/rules/frontend.md` — hard constraints (no `any`, no direct
+  `fetch` in components, loading/error/empty states required, etc.) — these are non-negotiable, not
+  just suggestions.
+- `.claude/rules/git.md` — commit/push/PR authorization boundaries before running any git command.
 - `.claude/skills/react-typescript.md` — feature-folder layout, TanStack Query hook pattern, RHF+Zod
   form pattern.
 - `.claude/skills/frontend-architecture.md` — routing, the shared `AppShell` layout, the

@@ -18,6 +18,10 @@ addition).
 
 ## Read first
 
+- `.claude/rules/general.md`, `.claude/rules/backend.md`, `.claude/rules/domain.md`, and
+  `.claude/rules/security.md` — hard constraints (controller/service layering with no repository
+  layer, input validation, ownership scoping, money/currency handling). Non-negotiable.
+- `.claude/rules/git.md` — commit/push/PR authorization boundaries before running any git command.
 - `.claude/skills/nestjs.md` — module-per-feature structure, the global `SessionAuthGuard`/
   `@CurrentUser()`/`@Public()` pattern, `nestjs-zod` DTOs, Swagger conventions, the BullMQ
   `upsertJobScheduler` pattern for any recurring job.

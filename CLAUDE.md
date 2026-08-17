@@ -9,6 +9,20 @@ pnpm + Turborepo monorepo.
 - `apps/web` — Vite + React + TypeScript, React Router, TanStack Query, React Hook Form + Zod, shadcn/ui + Tailwind, Recharts.
 - `apps/api` — NestJS + TypeScript, Drizzle ORM (Postgres), Better Auth (email/password + Google OAuth), BullMQ + Redis for scheduled jobs.
 - `packages/shared-schemas` — Zod schemas shared between both apps (single source of truth for validation).
+- `packages/tsconfig`, `packages/eslint-config` — shared tooling config for both apps.
+
+## Repository layout
+
+```
+apps/
+  web/       - frontend (feature-folder layout under src/features/<name>/{hooks,components,pages})
+  api/       - backend (one Nest module per feature under src/<feature>/)
+
+packages/
+  shared-schemas/   - Zod schemas + inferred types, shared by both apps
+  tsconfig/         - shared TypeScript configs
+  eslint-config/    - shared ESLint config
+```
 
 ## Running it
 
@@ -36,18 +50,42 @@ pnpm --filter web dev
   E2E_DATABASE_URL=postgresql://paytrack:paytrack@localhost:5432/paytrack_test pnpm --filter api exec tsx src/db/migrate.ts
   ```
 
-## Conventions
+## MCP servers
 
-- **Validation**: Zod schemas live in `packages/shared-schemas`, consumed by RHF (`zodResolver`) on the frontend and `nestjs-zod`'s `createZodDto` on the backend. Add new schemas there, not ad hoc in either app.
-- **Multi-tenancy**: every Nest service method touching user-owned data scopes its query by `@CurrentUser().id` — see `apps/api/src/subscriptions/subscriptions.service.ts`. Never trust a client-supplied user id.
-- **Scheduled jobs**: BullMQ crons register via `Queue.upsertJobScheduler(...)` for idempotent scheduling (not the older `repeat` option) — see `apps/api/src/fx-rates/fx-rate-refresh.processor.ts` and `apps/api/src/notifications/reminder-generation.processor.ts`.
-- **Backend tests**: Vitest with a mocked Drizzle db layer — see `apps/api/src/subscriptions/subscriptions.service.spec.ts` for the pattern.
-- **Charts**: load the `dataviz` skill before writing any new chart/dashboard component (already followed under `apps/web/src/features/dashboard/components/`).
-- **Frontend layout**: protected routes render inside `apps/web/src/components/layout/AppShell.tsx` — don't duplicate header/nav markup per page.
+`.mcp.json` configures 5 project MCP servers: `github`, `playwright`, `context7`, `postgres`, `sentry`. `playwright`/`context7` work unauthenticated (context7 at a lower rate limit without a key). `github`/`context7`/`postgres` need `GITHUB_PERSONAL_ACCESS_TOKEN` / `CONTEXT7_API_KEY` / `PAYTRACK_MCP_DATABASE_URI` present in the **shell environment** Claude Code is started with (documented in `.env`/`.env.example`, but not read from there automatically — Claude Code resolves `.mcp.json`'s `${VAR}` from the process environment). `sentry` authenticates via an interactive OAuth flow on first use; note Paytrack itself has no Sentry SDK wired up, so it has no Paytrack-specific error data yet.
+
+## Development workflow
+
+Before implementing a non-trivial feature:
+
+1. Inspect the existing implementation.
+2. Identify existing patterns that can be reused (check `.claude/skills/*.md` for the relevant domain).
+3. Identify affected frontend, backend and database layers.
+4. Check `.claude/rules/*.md` relevant to the change.
+5. Implement the smallest correct solution.
+6. Add or update tests.
+7. Run typecheck / `pnpm build`.
+8. Run lint.
+9. Run the relevant tests.
+10. Review the final diff.
+
+**Important**:
+- Do not make unrelated changes.
+- Do not introduce new architecture without justification.
+- Do not introduce new dependencies without justification.
+- Preserve existing behavior unless the task explicitly changes it.
+- When requirements are ambiguous, inspect the codebase and existing conventions before making assumptions.
+
+## Rules vs. skills
+
+Two separate reference layers under `.claude/` — neither auto-loads by file path in this Claude Code setup, so read the relevant one(s) explicitly before working in that area:
+
+- **`.claude/rules/*.md`** — short, hard constraints ("never"/"always"), one file per area: `general`, `frontend`, `backend`, `database`, `domain` (subscription/billing business rules — the most important one), `testing`, `security`, `git` (commit/push/PR authorization boundaries, destructive-operation and migration-shortcut bans).
+- **`.claude/skills/*.md`** — the *how*: established patterns, real gotchas hit during development, and pointers to the actual files that demonstrate them (`react-typescript`, `frontend-architecture`, `ui-ux`, `nestjs`, `postgres-drizzle`, `testing`, `security`, `code-review`).
 
 ## Project subagents
 
-`.claude/agents/` has 9 specialized subagents for this repo (`architect`, `product-manager`, `frontend-engineer`, `backend-engineer`, `database-engineer`, `subscription-domain-expert`, `qa-engineer`, `code-reviewer`, `security-reviewer`). `architect`/`product-manager`/`subscription-domain-expert`/`code-reviewer`/`security-reviewer` are read-only advisors (no Edit/Write); the rest implement within their named scope.
+`.claude/agents/` has 9 specialized subagents for this repo (`architect`, `product-manager`, `frontend-engineer`, `backend-engineer`, `database-engineer`, `subscription-domain-expert`, `qa-engineer`, `code-reviewer`, `security-reviewer`). `architect`/`product-manager`/`subscription-domain-expert`/`code-reviewer`/`security-reviewer` are read-only advisors (no Edit/Write); the rest implement within their named scope. Each reads the relevant `.claude/rules/*.md` and `.claude/skills/*.md` files before working.
 
 For a typical feature, the recommended (manual, not automated) chaining order is:
 ```
@@ -58,5 +96,9 @@ Not every step is needed for small changes — skip straight to the relevant imp
 ## Known gaps
 
 - No frontend unit tests (Vitest + RTL never added) — Playwright E2E is the only frontend test coverage.
+- No API integration-test tier — backend tests are Vitest with mocked Drizzle only; real-database integration tests don't exist yet (Playwright E2E exercises the real API/DB through the UI, but that's not the same as a direct API integration test).
+- No repository layer — Nest services call Drizzle directly; there's no separate repository/data-access class between them.
+- Trial periods and a payment-history table aren't modeled yet — `subscriptions.status` is `active`/`cancelled`/`paused` only, and there's no immutable payment-history record anywhere yet. See `.claude/rules/domain.md` for what any future implementation of these must satisfy.
 - Node 20.15 on the dev machine triggers a harmless Vite version warning (Vite wants 20.19+/22.12+).
 - Google OAuth is intentionally excluded from E2E coverage (not practical to automate); only email/password flows are tested.
+- No CI/CD configured yet (`.github/` doesn't exist) — tests/lint/build currently only run locally.
