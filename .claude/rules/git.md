@@ -18,6 +18,14 @@
 - Never stage `.env`, credentials, private keys or secrets.
 - Never commit debug output or local development files.
 
+## Commit authorship
+
+- Commits are made on behalf of the user only — do not add a `Co-Authored-By: Claude` (or any AI)
+  trailer to commit messages in this repo, overriding the default committing convention.
+- Do not change git author identity (`user.name`/`user.email`) or any other git config to achieve
+  this — the commit is simply authored as whoever's git identity is already configured on the
+  machine, with no added AI co-author line.
+
 ## Pull requests
 
 Before creating a PR:
