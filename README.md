@@ -18,7 +18,7 @@ A subscription tracker: manage recurring subscriptions across currencies, see sp
 | Database | PostgreSQL + Drizzle ORM |
 | Auth | Better Auth (email/password + Google OAuth) |
 | Jobs / cache | Redis + BullMQ |
-| Testing | Vitest (backend unit) + Playwright (E2E) |
+| Testing | Vitest (backend unit) + Vitest/React Testing Library (frontend unit, partial coverage) + Playwright (E2E) |
 | Monorepo | pnpm + Turborepo |
 | Deploy | Docker / Docker Compose |
 
@@ -43,8 +43,9 @@ pnpm --filter web dev
 | Command | What it does |
 |---|---|
 | `pnpm build` | Build all packages (turbo-orchestrated) |
-| `pnpm test` | Run all unit tests |
+| `pnpm test` | Run all unit tests (backend Vitest + frontend Vitest/RTL, turbo-orchestrated) |
 | `pnpm lint` | Lint all packages |
+| `pnpm --filter web test` | Run the frontend Vitest/RTL unit tests only |
 | `pnpm --filter web test:e2e` | Run the Playwright E2E suite (needs a dedicated `paytrack_test` database — see `CLAUDE.md`) |
 | `pnpm db:generate` / `pnpm db:migrate` | Generate/apply Drizzle migrations |
 | `pnpm docker:up` / `pnpm docker:down` | Start/stop the full Docker stack |

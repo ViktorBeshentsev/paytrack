@@ -28,6 +28,8 @@ Config at `apps/web/playwright.config.ts`. Key setup:
 
 Run with `pnpm --filter web test:e2e`. Specs: `auth.spec.ts`, `subscriptions.spec.ts`, `dashboard.spec.ts`. Google OAuth is intentionally excluded — not practical to automate — only email/password flows are covered.
 
-## Known gap
+## Frontend unit tests: Vitest + React Testing Library
 
-There are no frontend Vitest/RTL component/hook unit tests — E2E is currently the only frontend test coverage. If asked to add meaningful frontend test coverage, this is the gap to fill, not a redundant second E2E suite.
+Config at `apps/web/vitest.config.ts` (jsdom environment, setup file at `apps/web/src/test/setup.ts` registers `@testing-library/jest-dom` matchers and an explicit `afterEach(cleanup)` — this project doesn't turn on Vitest's `globals`, so RTL's auto-cleanup hook never self-registers and must be wired up by hand). `src/test/query-client.tsx` provides `withQueryClient()`, a fresh retry-disabled `QueryClient` + provider wrapper for hook/component tests. Mock `@/lib/api-client` with `vi.mock` rather than hitting the network. Run with `pnpm --filter web test` (or `pnpm test` at the root via turbo, alongside the backend).
+
+Bootstrapped with a representative first slice, not full coverage — see `<service>.spec.ts`/`<hook>.spec.ts`/`<component>.spec.tsx` next to: `useNotifications`, `useMarkNotificationRead`, `useMarkAllNotificationsRead`, `useSubscriptions` (queryKey/cache-invalidation logic), `SubscriptionForm` (create-vs-edit schema swap, the `billingCycle === "custom"` conditional field), `NotificationsBell`, `NotificationsList`, and `UpcomingRenewalsTable` (conditional rendering). Extend this pattern for new hooks/components with real logic rather than inventing a different one; pure pass-through/presentational components still don't need a dedicated test per `.claude/rules/testing.md`.
