@@ -65,7 +65,9 @@ export function LoginPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => signIn.social({ provider: "google", callbackURL: "/" })}
+              onClick={() =>
+                signIn.social({ provider: "google", callbackURL: `${window.location.origin}/` })
+              }
             >
               Continue with Google
             </Button>

@@ -75,6 +75,13 @@ export function SpendByCategoryChart({
     return <p className="text-sm text-muted-foreground">No active subscriptions yet.</p>;
   }
 
+  // Size the reserved category-label column to the longest actual label
+  // instead of a worst-case fixed width — Recharts right-aligns the tick
+  // text against the axis, so unused width there renders as blank space
+  // to the left of the label rather than usable plot width.
+  const longestLabelLength = Math.max(...data.map((entry) => entry.category.length));
+  const yAxisWidth = Math.min(140, Math.max(60, longestLabelLength * 7 + 20));
+
   return (
     <ResponsiveContainer width="100%" height={Math.max(180, data.length * 40)}>
       <BarChart data={data} layout="vertical" margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
@@ -92,7 +99,7 @@ export function SpendByCategoryChart({
           stroke={axisColor}
           tick={{ fill: MUTED_TEXT, fontSize: 12 }}
           tickLine={false}
-          width={110}
+          width={yAxisWidth}
           className="capitalize"
         />
         <Tooltip content={<ChartTooltip currency={currency} />} cursor={{ fill: cursorFill }} />
