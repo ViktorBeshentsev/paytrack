@@ -156,6 +156,35 @@ describe("DashboardService", () => {
     });
   });
 
+  describe("getSpendByBillingCycle", () => {
+    it("groups monthly-equivalent spend by billing cycle, projected over the requested months", async () => {
+      mockUserAndSubscriptions("USD", [
+        makeSubscription({ id: "s1", billingCycle: "monthly", price: "10.00" }),
+        makeSubscription({ id: "s2", billingCycle: "monthly", price: "5.00" }),
+        makeSubscription({ id: "s3", billingCycle: "yearly", price: "120.00" }),
+      ]);
+
+      const result = await service.getSpendByBillingCycle(USER_ID, 6);
+
+      expect(result).toEqual(
+        expect.arrayContaining([
+          { billingCycle: "monthly", totalSpend: 90 },
+          { billingCycle: "yearly", totalSpend: 60 },
+        ]),
+      );
+    });
+
+    it("defaults to a 1-month projection equal to the flat monthly total when months=1", async () => {
+      mockUserAndSubscriptions("USD", [
+        makeSubscription({ id: "s1", billingCycle: "monthly", price: "10.00" }),
+      ]);
+
+      const result = await service.getSpendByBillingCycle(USER_ID, 1);
+
+      expect(result).toEqual([{ billingCycle: "monthly", totalSpend: 10 }]);
+    });
+  });
+
   describe("getSpendOverTime", () => {
     it("projects the current monthly total across the requested number of months", async () => {
       mockUserAndSubscriptions("USD", [makeSubscription({ price: "10.00" })]);

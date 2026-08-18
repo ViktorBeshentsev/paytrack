@@ -15,6 +15,11 @@ export interface SpendByCategoryEntry {
   totalSpend: number;
 }
 
+export interface SpendByBillingCycleEntry {
+  billingCycle: "weekly" | "monthly" | "quarterly" | "yearly" | "custom";
+  totalSpend: number;
+}
+
 export interface UpcomingRenewal {
   id: string;
   name: string;

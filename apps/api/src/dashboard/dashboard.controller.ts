@@ -29,6 +29,11 @@ export class DashboardController {
     return this.dashboardService.getSpendByCategory(user!.id, parseIntWithDefault(months, 12));
   }
 
+  @Get("spend-by-billing-cycle")
+  getSpendByBillingCycle(@CurrentUser() user: AuthUser, @Query("months") months?: string) {
+    return this.dashboardService.getSpendByBillingCycle(user!.id, parseIntWithDefault(months, 12));
+  }
+
   @Get("upcoming-renewals")
   getUpcomingRenewals(@CurrentUser() user: AuthUser, @Query("days") days?: string) {
     return this.dashboardService.getUpcomingRenewals(user!.id, parseIntWithDefault(days, 30));

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ListChecks } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,9 +10,11 @@ import { cn } from "@/lib/utils";
 import { useDashboardSummary } from "@/features/dashboard/hooks/useDashboardSummary";
 import { useSpendOverTime } from "@/features/dashboard/hooks/useSpendOverTime";
 import { useSpendByCategory } from "@/features/dashboard/hooks/useSpendByCategory";
+import { useSpendByBillingCycle } from "@/features/dashboard/hooks/useSpendByBillingCycle";
 import { useUpcomingRenewals } from "@/features/dashboard/hooks/useUpcomingRenewals";
 import { SpendOverTimeChart } from "@/features/dashboard/components/SpendOverTimeChart";
 import { SpendByCategoryChart } from "@/features/dashboard/components/SpendByCategoryChart";
+import { SpendByBillingCycleChart } from "@/features/dashboard/components/SpendByBillingCycleChart";
 import { UpcomingRenewalsTable } from "@/features/dashboard/components/UpcomingRenewalsTable";
 
 function formatCurrency(value: number, currency: string): string {
@@ -25,6 +28,8 @@ export function DashboardPage() {
   const spendOverTime = useSpendOverTime(spendOverTimeMonths);
   const [spendByCategoryMonths, setSpendByCategoryMonths] = useState(12);
   const spendByCategory = useSpendByCategory(spendByCategoryMonths);
+  const [spendByBillingCycleMonths, setSpendByBillingCycleMonths] = useState(12);
+  const spendByBillingCycle = useSpendByBillingCycle(spendByBillingCycleMonths);
   const upcomingRenewals = useUpcomingRenewals(30);
 
   const baseCurrency = summary.data?.baseCurrency ?? "USD";
@@ -37,9 +42,15 @@ export function DashboardPage() {
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Welcome{session?.user?.name ? `, ${session.user.name}` : ""}</CardTitle>
-            <Link to="/subscriptions/new" className={cn(buttonVariants())}>
-              New subscription
-            </Link>
+            <div className="flex items-center gap-4">
+              <Link to="/subscriptions" className={cn(buttonVariants({ variant: "outline" }))}>
+                <ListChecks className="h-4 w-4" />
+                Manage subscriptions
+              </Link>
+              <Link to="/subscriptions/new" className={cn(buttonVariants())}>
+                New subscription
+              </Link>
+            </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-8">
@@ -63,13 +74,10 @@ export function DashboardPage() {
                 Failed to load dashboard summary. Please try refreshing.
               </p>
             )}
-            <Link to="/subscriptions" className="font-medium text-foreground underline">
-              Manage subscriptions &rarr;
-            </Link>
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>Spend over time</CardTitle>
@@ -118,6 +126,32 @@ export function DashboardPage() {
                 <p className="text-sm text-destructive">Failed to load spend by category.</p>
               ) : (
                 <SpendByCategoryChart data={spendByCategory.data ?? []} currency={baseCurrency} />
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Spend by billing cycle</CardTitle>
+              <Select
+                aria-label="Spend by billing cycle period"
+                className="w-auto"
+                value={spendByBillingCycleMonths}
+                onChange={(e) => setSpendByBillingCycleMonths(Number(e.target.value))}
+              >
+                <option value={3}>Last 3 months</option>
+                <option value={6}>Last 6 months</option>
+                <option value={9}>Last 9 months</option>
+                <option value={12}>Last 12 months</option>
+              </Select>
+            </CardHeader>
+            <CardContent>
+              {spendByBillingCycle.isLoading ? (
+                <p className="text-sm text-muted-foreground">Loading...</p>
+              ) : spendByBillingCycle.isError ? (
+                <p className="text-sm text-destructive">Failed to load spend by billing cycle.</p>
+              ) : (
+                <SpendByBillingCycleChart data={spendByBillingCycle.data ?? []} currency={baseCurrency} />
               )}
             </CardContent>
           </Card>

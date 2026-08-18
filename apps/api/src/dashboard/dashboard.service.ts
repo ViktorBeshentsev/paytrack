@@ -20,6 +20,11 @@ export interface SpendByCategoryEntry {
   totalSpend: number;
 }
 
+export interface SpendByBillingCycleEntry {
+  billingCycle: Subscription["billingCycle"];
+  totalSpend: number;
+}
+
 export interface UpcomingRenewal {
   id: string;
   name: string;
@@ -152,6 +157,25 @@ export class DashboardService {
 
     return [...totals.entries()]
       .map(([category, monthlyTotal]) => ({ category, totalSpend: monthlyTotal * months }))
+      .sort((a, b) => b.totalSpend - a.totalSpend);
+  }
+
+  /**
+   * Same projection semantics as `getSpendByCategory`, grouped by
+   * `billingCycle` instead of `category`.
+   */
+  async getSpendByBillingCycle(userId: string, months: number): Promise<SpendByBillingCycleEntry[]> {
+    const baseCurrency = await this.getBaseCurrency(userId);
+    const active = await this.getActiveSubscriptions(userId);
+
+    const totals = new Map<Subscription["billingCycle"], number>();
+    for (const sub of active) {
+      const amount = await this.monthlyEquivalent(sub, baseCurrency);
+      totals.set(sub.billingCycle, (totals.get(sub.billingCycle) ?? 0) + amount);
+    }
+
+    return [...totals.entries()]
+      .map(([billingCycle, monthlyTotal]) => ({ billingCycle, totalSpend: monthlyTotal * months }))
       .sort((a, b) => b.totalSpend - a.totalSpend);
   }
 

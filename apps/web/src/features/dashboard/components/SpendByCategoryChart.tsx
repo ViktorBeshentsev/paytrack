@@ -77,7 +77,7 @@ export function SpendByCategoryChart({
 
   return (
     <ResponsiveContainer width="100%" height={Math.max(180, data.length * 40)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 8, right: 24, left: 8, bottom: 0 }}>
+      <BarChart data={data} layout="vertical" margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
         <CartesianGrid stroke={gridColor} horizontal={false} />
         <XAxis
           type="number"

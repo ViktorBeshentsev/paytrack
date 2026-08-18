@@ -17,6 +17,7 @@ describe("DashboardController", () => {
     getSummary: ReturnType<typeof vi.fn>;
     getSpendOverTime: ReturnType<typeof vi.fn>;
     getSpendByCategory: ReturnType<typeof vi.fn>;
+    getSpendByBillingCycle: ReturnType<typeof vi.fn>;
     getUpcomingRenewals: ReturnType<typeof vi.fn>;
   };
   let controller: DashboardController;
@@ -26,6 +27,7 @@ describe("DashboardController", () => {
       getSummary: vi.fn().mockResolvedValue({}),
       getSpendOverTime: vi.fn().mockResolvedValue([]),
       getSpendByCategory: vi.fn().mockResolvedValue([]),
+      getSpendByBillingCycle: vi.fn().mockResolvedValue([]),
       getUpcomingRenewals: vi.fn().mockResolvedValue([]),
     };
     controller = new DashboardController(service as unknown as DashboardService);
@@ -67,6 +69,16 @@ describe("DashboardController", () => {
   it("parses a valid months value for spend-by-category", async () => {
     await controller.getSpendByCategory(USER, "9");
     expect(service.getSpendByCategory).toHaveBeenCalledWith(USER.id, 9);
+  });
+
+  it("defaults spend-by-billing-cycle to 12 months when no query param is given", async () => {
+    await controller.getSpendByBillingCycle(USER, undefined);
+    expect(service.getSpendByBillingCycle).toHaveBeenCalledWith(USER.id, 12);
+  });
+
+  it("parses a valid months value for spend-by-billing-cycle", async () => {
+    await controller.getSpendByBillingCycle(USER, "9");
+    expect(service.getSpendByBillingCycle).toHaveBeenCalledWith(USER.id, 9);
   });
 
   it("defaults upcoming-renewals to 30 days when no query param is given", async () => {
