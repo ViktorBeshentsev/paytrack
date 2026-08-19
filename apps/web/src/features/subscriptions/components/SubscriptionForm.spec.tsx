@@ -28,6 +28,7 @@ function makeSubscription(overrides: Partial<Subscription> = {}): Subscription {
     category: "entertainment",
     nextRenewalDate: "2026-09-01",
     status: "active",
+    trialEndDate: null,
     notes: null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -114,6 +115,116 @@ describe("SubscriptionForm", () => {
       name: "Gym",
       billingCycle: "custom",
       customIntervalDays: 10,
+    });
+  });
+
+  describe("trial status / trialEndDate", () => {
+    // Matches the schema's own `todayUtcIsoDate()` / the component's
+    // `toDateInputValue(new Date())` — a trialEndDate must not be before
+    // today, and the form's default nextRenewalDate is today, so "today" is
+    // the one value that satisfies both refinements at once.
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    it("does not show the trialEndDate field for the default 'active' status", () => {
+      renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+
+      expect(screen.queryByLabelText(/trial ends/i)).not.toBeInTheDocument();
+    });
+
+    it("reveals the trialEndDate field once status is switched to 'trial'", async () => {
+      const user = userEvent.setup();
+      renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+
+      await user.selectOptions(screen.getByLabelText(/status/i), "trial");
+
+      expect(screen.getByLabelText(/trial ends/i)).toBeInTheDocument();
+    });
+
+    it("submits trialEndDate when status is 'trial' and it's filled in", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      renderForm(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByLabelText(/^name$/i), "Gym");
+      await user.type(screen.getByLabelText(/price/i), "20");
+      await user.selectOptions(screen.getByLabelText(/status/i), "trial");
+      await user.type(screen.getByLabelText(/trial ends/i), todayIso);
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({
+        status: "trial",
+        trialEndDate: todayIso,
+      });
+    });
+
+    it("clears trialEndDate when status is switched away from 'trial' back to 'active'", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      renderForm(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByLabelText(/^name$/i), "Gym");
+      await user.type(screen.getByLabelText(/price/i), "20");
+      await user.selectOptions(screen.getByLabelText(/status/i), "trial");
+      await user.type(screen.getByLabelText(/trial ends/i), todayIso);
+
+      await user.selectOptions(screen.getByLabelText(/status/i), "active");
+
+      expect(screen.queryByLabelText(/trial ends/i)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ status: "active" });
+      expect(onSubmit.mock.calls[0]?.[0]?.trialEndDate).toBeFalsy();
+    });
+
+    it("blocks submit when status is 'trial' and trialEndDate is left blank", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      renderForm(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByLabelText(/^name$/i), "Gym");
+      await user.type(screen.getByLabelText(/price/i), "20");
+      await user.selectOptions(screen.getByLabelText(/status/i), "trial");
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      // A blank date input submits `trialEndDate: ""`, which is neither
+      // `undefined` nor `null` — so `z.iso.date()`'s own format check fails
+      // ("Invalid ISO date") before the schema's `superRefine` "trialEndDate
+      // is required when status is 'trial'" check would even run. This is
+      // the error path actually reachable through the rendered UI (mirrors
+      // the analogous `customIntervalDays` blank-input test above).
+      await waitFor(() =>
+        expect(screen.getByText(/invalid iso date/i)).toBeInTheDocument(),
+      );
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("rejects status 'trial' with no trialEndDate at the schema level (the superRefine this form relies on)", () => {
+      const result = createSubscriptionSchema.safeParse({
+        name: "Gym",
+        price: 20,
+        currency: "USD",
+        billingCycle: "monthly",
+        category: "fitness",
+        nextRenewalDate: "2026-09-15",
+        status: "trial",
+        // trialEndDate omitted entirely (not reachable via the rendered form
+        // once the field is registered as "", but this is the actual rule
+        // the form's `resolver` enforces).
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(
+          result.error.issues.some(
+            (issue) =>
+              issue.path.includes("trialEndDate") &&
+              issue.message.includes("required when status is 'trial'"),
+          ),
+        ).toBe(true);
+      }
     });
   });
 

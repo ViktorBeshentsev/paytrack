@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-export const NOTIFICATION_TYPES = ["renewal_upcoming", "renewal_today"] as const;
+export const NOTIFICATION_TYPES = [
+  "renewal_upcoming",
+  "renewal_today",
+  "trial_ending",
+] as const;
 export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 

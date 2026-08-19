@@ -1,12 +1,12 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { InjectQueue, Processor, WorkerHost } from "@nestjs/bullmq";
 import type { Job, Queue } from "bullmq";
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, inArray } from "drizzle-orm";
 import { DRIZZLE, type DrizzleDb } from "../db/drizzle.module";
 import { notifications, subscriptions, type Subscription } from "../db/schema";
 import { advanceByBillingCycle, daysUntil } from "./renewal-date.util";
 
-type NotificationType = "renewal_upcoming" | "renewal_today";
+type NotificationType = "renewal_upcoming" | "renewal_today" | "trial_ending";
 
 export const REMINDER_GENERATION_QUEUE = "reminder-generation";
 export const REMINDER_GENERATION_JOB_NAME = "generate";
@@ -16,7 +16,13 @@ const HOURLY_CRON = "0 * * * *"; // top of every hour.
 /** Only generate a reminder when a subscription crosses one of these thresholds. */
 const REMINDER_THRESHOLDS_DAYS = [7, 3, 1, 0] as const;
 
-function messageFor(sub: Subscription, days: number): string {
+function messageFor(sub: Subscription, days: number, type: NotificationType = "renewal_upcoming"): string {
+  if (type === "trial_ending") {
+    if (days === 0) {
+      return `${sub.name}'s trial ends today.`;
+    }
+    return `${sub.name}'s trial ends in ${days} day${days === 1 ? "" : "s"}.`;
+  }
   if (days === 0) {
     return `${sub.name} renews today (${sub.price} ${sub.currency}).`;
   }
@@ -72,42 +78,151 @@ export class ReminderGenerationProcessor extends WorkerHost implements OnModuleI
     await this.generate();
   }
 
+  /**
+   * Rolls `anchorDate` forward by whole billing-cycle intervals until it's no
+   * longer in the past, catching up multiple elapsed cycles at once (e.g. if
+   * the hourly job was down for a while). Shared by the active-subscription
+   * rollover and the trial-to-active conversion, which both need identical
+   * "roll forward until future" semantics.
+   */
+  private advanceUntilFuture(
+    anchorDate: string,
+    billingCycle: Subscription["billingCycle"],
+    customIntervalDays: number | null,
+    today: Date,
+  ): string {
+    let date = anchorDate;
+    while (daysUntil(date, today) < 0) {
+      date = advanceByBillingCycle(date, billingCycle, customIntervalDays);
+    }
+    return date;
+  }
+
   private async generate(): Promise<void> {
     const now = new Date();
     const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
-    const activeSubs = await this.db
+    const subs = await this.db
       .select()
       .from(subscriptions)
-      .where(eq(subscriptions.status, "active"));
+      .where(inArray(subscriptions.status, ["active", "trial"]));
 
     let rolledOver = 0;
     let created = 0;
+    let convertedToActive = 0;
 
-    for (const sub of activeSubs) {
-      let renewalDate = sub.nextRenewalDate;
+    for (const sub of subs) {
+      if (sub.status === "active") {
+        // Roll the renewal date forward past any cycles that have already
+        // elapsed (handles the job having been down/skipped for a while too).
+        const renewalDate = this.advanceUntilFuture(
+          sub.nextRenewalDate,
+          sub.billingCycle,
+          sub.customIntervalDays,
+          today,
+        );
 
-      // Roll the renewal date forward past any cycles that have already
-      // elapsed (handles the job having been down/skipped for a while too).
-      while (daysUntil(renewalDate, today) < 0) {
-        renewalDate = advanceByBillingCycle(renewalDate, sub.billingCycle, sub.customIntervalDays);
-      }
+        if (renewalDate !== sub.nextRenewalDate) {
+          await this.db
+            .update(subscriptions)
+            .set({ nextRenewalDate: renewalDate, updatedAt: new Date() })
+            .where(eq(subscriptions.id, sub.id));
+          rolledOver += 1;
+        }
 
-      if (renewalDate !== sub.nextRenewalDate) {
-        await this.db
-          .update(subscriptions)
-          .set({ nextRenewalDate: renewalDate, updatedAt: new Date() })
-          .where(eq(subscriptions.id, sub.id));
-        rolledOver += 1;
-      }
+        const days = daysUntil(renewalDate, today);
+        if (!(REMINDER_THRESHOLDS_DAYS as readonly number[]).includes(days)) {
+          continue;
+        }
 
-      const days = daysUntil(renewalDate, today);
-      if (!(REMINDER_THRESHOLDS_DAYS as readonly number[]).includes(days)) {
+        const type: NotificationType = days === 0 ? "renewal_today" : "renewal_upcoming";
+        const alreadyNotified = await this.hasNotificationToday(sub.id, type, today);
+        if (alreadyNotified) {
+          continue;
+        }
+
+        await this.db.insert(notifications).values({
+          userId: sub.userId,
+          subscriptionId: sub.id,
+          type,
+          message: messageFor({ ...sub, nextRenewalDate: renewalDate }, days),
+        });
+        created += 1;
         continue;
       }
 
-      const type = days === 0 ? "renewal_today" : "renewal_upcoming";
-      const alreadyNotified = await this.hasNotificationToday(sub.id, type, today);
+      // sub.status === "trial"
+      const trialEndDate = sub.trialEndDate;
+      if (!trialEndDate) {
+        this.logger.warn(
+          `Subscription ${sub.id} has status "trial" but no trialEndDate — skipping.`,
+        );
+        continue;
+      }
+
+      const daysLeft = daysUntil(trialEndDate, today);
+
+      if (daysLeft < 0) {
+        // The trial period has ended — convert to a normal active
+        // subscription and schedule its first real renewal. Uses the same
+        // catch-up loop as the active-subscription rollover above, so a
+        // trialEndDate that's several cycles in the past (e.g. the job was
+        // down for a while) still lands on a future renewal date in one
+        // pass, rather than needing a second tick to finish catching up.
+        // `trialEndDate` itself is left untouched, remaining the immutable
+        // historical record of when the trial ended.
+        const nextRenewalDate = this.advanceUntilFuture(
+          trialEndDate,
+          sub.billingCycle,
+          sub.customIntervalDays,
+          today,
+        );
+
+        // Mirrors the active-subscription rollover above: check whether the
+        // freshly-computed renewal date already sits at a reminder
+        // threshold, and if so prepare that notification too, so both the
+        // status/date change and the notification insert land atomically.
+        const postConversionDays = daysUntil(nextRenewalDate, today);
+        let pendingNotification: { type: NotificationType; message: string } | null = null;
+        if ((REMINDER_THRESHOLDS_DAYS as readonly number[]).includes(postConversionDays)) {
+          const type: NotificationType = postConversionDays === 0 ? "renewal_today" : "renewal_upcoming";
+          const alreadyNotified = await this.hasNotificationToday(sub.id, type, today);
+          if (!alreadyNotified) {
+            pendingNotification = {
+              type,
+              message: messageFor({ ...sub, nextRenewalDate }, postConversionDays, type),
+            };
+          }
+        }
+
+        await this.db.transaction(async (tx) => {
+          await tx
+            .update(subscriptions)
+            .set({ status: "active", nextRenewalDate, updatedAt: new Date() })
+            .where(and(eq(subscriptions.id, sub.id), eq(subscriptions.status, "trial")));
+
+          if (pendingNotification) {
+            await tx.insert(notifications).values({
+              userId: sub.userId,
+              subscriptionId: sub.id,
+              type: pendingNotification.type,
+              message: pendingNotification.message,
+            });
+          }
+        });
+
+        convertedToActive += 1;
+        if (pendingNotification) {
+          created += 1;
+        }
+        continue;
+      }
+
+      if (!(REMINDER_THRESHOLDS_DAYS as readonly number[]).includes(daysLeft)) {
+        continue;
+      }
+
+      const alreadyNotified = await this.hasNotificationToday(sub.id, "trial_ending", today);
       if (alreadyNotified) {
         continue;
       }
@@ -115,14 +230,14 @@ export class ReminderGenerationProcessor extends WorkerHost implements OnModuleI
       await this.db.insert(notifications).values({
         userId: sub.userId,
         subscriptionId: sub.id,
-        type,
-        message: messageFor({ ...sub, nextRenewalDate: renewalDate }, days),
+        type: "trial_ending",
+        message: messageFor(sub, daysLeft, "trial_ending"),
       });
       created += 1;
     }
 
     this.logger.log(
-      `reminder-generation: checked ${activeSubs.length} active subscriptions, rolled over ${rolledOver}, created ${created} notifications`,
+      `reminder-generation: checked ${subs.length} subscriptions, rolled over ${rolledOver}, converted ${convertedToActive} trials to active, created ${created} notifications`,
     );
   }
 

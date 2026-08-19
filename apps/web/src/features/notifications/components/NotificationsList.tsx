@@ -1,8 +1,18 @@
+import { BellRing, CalendarClock, Hourglass, type LucideIcon } from "lucide-react";
+import type { NotificationType } from "@paytrack/shared-schemas";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMarkAllNotificationsRead } from "../hooks/useMarkAllNotificationsRead";
 import { useMarkNotificationRead } from "../hooks/useMarkNotificationRead";
 import type { Notification } from "../types";
+
+/** Icon per notification type — the message copy itself is backend-authored,
+ * this just gives each type a distinct at-a-glance visual. */
+const NOTIFICATION_ICONS: Record<NotificationType, LucideIcon> = {
+  renewal_upcoming: CalendarClock,
+  renewal_today: BellRing,
+  trial_ending: Hourglass,
+};
 
 function formatRelativeTime(iso: string): string {
   const date = new Date(iso);
@@ -49,30 +59,34 @@ export function NotificationsList({ notifications, isLoading, isError }: Notific
         {!isLoading && !isError && notifications.length === 0 && (
           <p className="p-4 text-sm text-muted-foreground">You&apos;re all caught up.</p>
         )}
-        {notifications.map((notification) => (
-          <button
-            key={notification.id}
-            type="button"
-            disabled={Boolean(notification.readAt) || markAsRead.isPending}
-            onClick={() => markAsRead.mutate(notification.id)}
-            className={cn(
-              "flex w-full flex-col gap-1 border-b border-border px-4 py-3 text-left text-sm transition-colors last:border-b-0 hover:bg-muted disabled:cursor-default",
-              !notification.readAt && "bg-muted/60",
-            )}
-          >
-            <span className="flex items-start gap-2">
-              {!notification.readAt && (
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+        {notifications.map((notification) => {
+          const Icon = NOTIFICATION_ICONS[notification.type];
+          return (
+            <button
+              key={notification.id}
+              type="button"
+              disabled={Boolean(notification.readAt) || markAsRead.isPending}
+              onClick={() => markAsRead.mutate(notification.id)}
+              className={cn(
+                "flex w-full flex-col gap-1 border-b border-border px-4 py-3 text-left text-sm transition-colors last:border-b-0 hover:bg-muted disabled:cursor-default",
+                !notification.readAt && "bg-muted/60",
               )}
-              <span className={notification.readAt ? "text-muted-foreground" : "text-foreground"}>
-                {notification.message}
+            >
+              <span className="flex items-start gap-2">
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                {!notification.readAt && (
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                )}
+                <span className={notification.readAt ? "text-muted-foreground" : "text-foreground"}>
+                  {notification.message}
+                </span>
               </span>
-            </span>
-            <span className="pl-3.5 text-xs text-muted-foreground">
-              {formatRelativeTime(notification.createdAt)}
-            </span>
-          </button>
-        ))}
+              <span className="pl-6 text-xs text-muted-foreground">
+                {formatRelativeTime(notification.createdAt)}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

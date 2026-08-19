@@ -22,6 +22,7 @@ export interface Subscription {
   category: SubscriptionCategory;
   nextRenewalDate: string;
   status: SubscriptionStatus;
+  trialEndDate: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import {
   BILLING_CYCLES,
@@ -59,6 +59,9 @@ function toDefaultValues(subscription?: Subscription): Partial<FormValues> {
     category: subscription.category,
     nextRenewalDate: toDateInputValue(subscription.nextRenewalDate),
     status: subscription.status,
+    trialEndDate: subscription.trialEndDate
+      ? toDateInputValue(subscription.trialEndDate)
+      : undefined,
     notes: subscription.notes ?? undefined,
   };
 }
@@ -94,6 +97,19 @@ export function SubscriptionForm({
   });
 
   const billingCycle = watch("billingCycle");
+  const status = watch("status");
+
+  // Mirrors the schema's refinement that `trialEndDate` must not be set
+  // unless `status === "trial"`: react-hook-form keeps an unmounted
+  // uncontrolled field's last value around (no `shouldUnregister`), so
+  // switching away from "trial" needs an explicit clear to avoid resubmitting
+  // a stale trialEndDate and tripping that refinement.
+  useEffect(() => {
+    if (status !== "trial") {
+      setValue("trialEndDate", undefined);
+    }
+  }, [status, setValue]);
+
   const [showAllServices, setShowAllServices] = useState(false);
   const visibleServices = showAllServices
     ? POPULAR_SERVICES
@@ -297,6 +313,18 @@ export function SubscriptionForm({
           {errors.status && <p className="text-sm text-destructive">{errors.status.message}</p>}
         </div>
       </div>
+
+      {status === "trial" && (
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium text-foreground" htmlFor="trialEndDate">
+            Trial ends
+          </label>
+          <Input id="trialEndDate" type="date" {...register("trialEndDate")} />
+          {errors.trialEndDate && (
+            <p className="text-sm text-destructive">{errors.trialEndDate.message}</p>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium text-foreground" htmlFor="nextRenewalDate">

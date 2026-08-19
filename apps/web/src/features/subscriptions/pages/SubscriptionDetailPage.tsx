@@ -4,7 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AppShell } from "@/components/layout/AppShell";
+import { LogPaymentDialog } from "@/features/payment-history/components/LogPaymentDialog";
+import { PaymentHistoryList } from "@/features/payment-history/components/PaymentHistoryList";
+import { usePayments } from "@/features/payment-history/hooks/usePayments";
 import { SubscriptionForm } from "../components/SubscriptionForm";
+import { formatSubscriptionStatus } from "../format-status";
 import { useSubscription } from "../hooks/useSubscription";
 import { useUpdateSubscription } from "../hooks/useUpdateSubscription";
 import { useDeleteSubscription } from "../hooks/useDeleteSubscription";
@@ -16,6 +20,12 @@ export function SubscriptionDetailPage() {
   const updateSubscription = useUpdateSubscription(id ?? "");
   const deleteSubscription = useDeleteSubscription();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const {
+    data: payments,
+    isLoading: isPaymentsLoading,
+    isError: isPaymentsError,
+  } = usePayments(id);
+  const [loggingPayment, setLoggingPayment] = useState(false);
 
   return (
     <AppShell>
@@ -30,7 +40,12 @@ export function SubscriptionDetailPage() {
         {subscription && (
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Edit {subscription.name}</CardTitle>
+              <div className="flex flex-col gap-1">
+                <CardTitle>Edit {subscription.name}</CardTitle>
+                <span className="text-sm text-muted-foreground">
+                  {formatSubscriptionStatus(subscription)}
+                </span>
+              </div>
               <Button
                 variant="destructive"
                 size="sm"
@@ -40,6 +55,11 @@ export function SubscriptionDetailPage() {
               </Button>
             </CardHeader>
             <CardContent>
+              {deleteSubscription.isError && (
+                <p className="mb-3 text-sm text-destructive">
+                  {(deleteSubscription.error as Error).message}
+                </p>
+              )}
               {updateSubscription.isError && (
                 <p className="mb-3 text-sm text-destructive">
                   {(updateSubscription.error as Error).message}
@@ -51,10 +71,35 @@ export function SubscriptionDetailPage() {
                 submitting={updateSubscription.isPending}
                 submitLabel="Save changes"
                 onCancel={() => navigate("/subscriptions")}
-                onSubmit={async (values) => {
-                  await updateSubscription.mutateAsync(values);
-                  navigate("/subscriptions");
+                onSubmit={(values) => {
+                  // `mutate` (not `mutateAsync`) so a rejected request doesn't
+                  // also surface as an unhandled promise rejection — the
+                  // error is already reflected via
+                  // `updateSubscription.isError` above, and `onSuccess` is
+                  // the only case that should navigate.
+                  updateSubscription.mutate(values, {
+                    onSuccess: () => navigate("/subscriptions"),
+                  });
                 }}
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        {subscription && (
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Payment history</CardTitle>
+              <Button size="sm" onClick={() => setLoggingPayment(true)}>
+                Log a payment
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <PaymentHistoryList
+                subscriptionId={subscription.id}
+                payments={payments ?? []}
+                isLoading={isPaymentsLoading}
+                isError={isPaymentsError}
               />
             </CardContent>
           </Card>
@@ -72,6 +117,15 @@ export function SubscriptionDetailPage() {
             setConfirmingDelete(false);
           }}
           onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
+
+      {subscription && (
+        <LogPaymentDialog
+          open={loggingPayment}
+          subscriptionId={subscription.id}
+          defaultCurrency={subscription.currency}
+          onClose={() => setLoggingPayment(false)}
         />
       )}
     </AppShell>

@@ -11,7 +11,7 @@ export const BILLING_CYCLES = [
 export const billingCycleSchema = z.enum(BILLING_CYCLES);
 export type BillingCycle = z.infer<typeof billingCycleSchema>;
 
-export const SUBSCRIPTION_STATUSES = ["active", "cancelled", "paused"] as const;
+export const SUBSCRIPTION_STATUSES = ["active", "cancelled", "paused", "trial"] as const;
 export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
 export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>;
 
@@ -53,15 +53,43 @@ const subscriptionBaseShape = {
   // conversion (and no OpenAPI JSON-schema-for-Date issues) is needed
   // anywhere along the stack.
   nextRenewalDate: z.iso.date(),
-  status: subscriptionStatusSchema.default("active"),
+  // No `.default("active")` here: Zod's `.partial()` (used below for
+  // `updateSubscriptionSchema`) wraps a field in `.optional()` but does NOT
+  // suppress an inner `.default()` — an update payload that simply omits
+  // `status` would otherwise get `status: "active"` silently injected by
+  // Zod, clobbering a trial/paused/cancelled subscription on any unrelated
+  // partial edit (e.g. a plain rename). The default is applied only for
+  // `createSubscriptionSchema` below, where every request is a full object
+  // and "status omitted" should in fact mean "active".
+  status: subscriptionStatusSchema,
+  // Plain ISO "YYYY-MM-DD" string, same shape/rationale as `nextRenewalDate`
+  // above. Nullable (not just optional) so an update payload can explicitly
+  // clear it when transitioning a subscription out of "trial" — see the
+  // trial-related rule below.
+  trialEndDate: z.iso.date().nullable().optional(),
   notes: z.string().trim().max(2000).optional(),
 };
 
-function withCustomIntervalRefinement<
+/** "YYYY-MM-DD" for the current instant, in UTC. ISO date strings of this
+ * shape sort lexicographically the same as chronologically, so plain string
+ * comparison is enough — no need to parse into a `Date`.
+ */
+function todayUtcIsoDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function withSubscriptionRefinements<
   T extends z.ZodObject<z.ZodRawShape>,
 >(schema: T) {
   return schema.superRefine((data, ctx) => {
-    const record = data as { billingCycle?: unknown; customIntervalDays?: unknown };
+    const record = data as {
+      billingCycle?: unknown;
+      customIntervalDays?: unknown;
+      status?: unknown;
+      trialEndDate?: unknown;
+      nextRenewalDate?: unknown;
+    };
+
     if (record.billingCycle === "custom" && !record.customIntervalDays) {
       ctx.addIssue({
         code: "custom",
@@ -69,15 +97,74 @@ function withCustomIntervalRefinement<
         message: "customIntervalDays is required when billingCycle is 'custom'",
       });
     }
+
+    const trialEndDate = record.trialEndDate;
+    const hasTrialEndDate = trialEndDate !== undefined && trialEndDate !== null;
+
+    if (record.status === "trial" && !hasTrialEndDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["trialEndDate"],
+        message: "trialEndDate is required when status is 'trial'",
+      });
+    }
+
+    // Only enforced when `status` is actually present in the payload — on a
+    // partial update that doesn't touch `status`, we can't tell from the
+    // payload alone whether the persisted status is "trial" or not; that
+    // case is re-checked against the DB row in SubscriptionsService.update().
+    if (record.status !== undefined && record.status !== "trial" && hasTrialEndDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["trialEndDate"],
+        message: "trialEndDate must not be set unless status is 'trial'",
+      });
+    }
+
+    if (hasTrialEndDate && typeof trialEndDate === "string" && trialEndDate < todayUtcIsoDate()) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["trialEndDate"],
+        message: "trialEndDate must not be before today",
+      });
+    }
+
+    // A trial's `nextRenewalDate` represents the first real charge once the
+    // trial converts, so it can never fall before the trial actually ends.
+    // NOTE: this only enforces that ordering, not exact equality — despite
+    // "nextRenewalDate === trialEndDate while trial" being a tempting
+    // invariant to assume, neither `SubscriptionForm.tsx` (both fields are
+    // independently editable inputs) nor `SubscriptionsService` actually
+    // keep the two fields in sync today; the reminder-generation job also
+    // reads `trialEndDate` (not `nextRenewalDate`) while status is "trial"
+    // and only computes a fresh `nextRenewalDate` once it converts the trial
+    // to "active". So equality isn't a real invariant anywhere in the
+    // codebase — only "not before" is checked here, matching actual
+    // behavior rather than an assumed-but-unenforced stronger rule.
+    if (
+      record.status === "trial" &&
+      hasTrialEndDate &&
+      typeof trialEndDate === "string" &&
+      typeof record.nextRenewalDate === "string" &&
+      record.nextRenewalDate < trialEndDate
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["nextRenewalDate"],
+        message: "nextRenewalDate must not be before trialEndDate while status is 'trial'",
+      });
+    }
   });
 }
 
-export const createSubscriptionSchema = withCustomIntervalRefinement(
-  z.object(subscriptionBaseShape),
+export const createSubscriptionSchema = withSubscriptionRefinements(
+  z.object(subscriptionBaseShape).extend({
+    status: subscriptionStatusSchema.default("active"),
+  }),
 );
 export type CreateSubscriptionInput = z.infer<typeof createSubscriptionSchema>;
 
-export const updateSubscriptionSchema = withCustomIntervalRefinement(
+export const updateSubscriptionSchema = withSubscriptionRefinements(
   z.object(subscriptionBaseShape).partial({
     name: true,
     price: true,

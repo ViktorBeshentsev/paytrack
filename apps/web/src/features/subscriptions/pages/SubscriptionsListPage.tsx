@@ -9,6 +9,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
 import { useSubscriptions } from "../hooks/useSubscriptions";
 import { useDeleteSubscription } from "../hooks/useDeleteSubscription";
+import { formatSubscriptionStatus } from "../format-status";
 import type { Subscription } from "../types";
 
 function formatPrice(price: string, currency: string) {
@@ -44,11 +45,17 @@ export function SubscriptionsListPage() {
             >
               <option value="">All statuses</option>
               <option value="active">Active</option>
+              <option value="trial">Trial</option>
               <option value="paused">Paused</option>
               <option value="cancelled">Cancelled</option>
             </Select>
           </CardHeader>
           <CardContent>
+            {deleteSubscription.isError && (
+              <p className="mb-3 text-sm text-destructive">
+                {(deleteSubscription.error as Error).message}
+              </p>
+            )}
             {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
             {isError && <p className="text-sm text-destructive">Failed to load subscriptions.</p>}
             {!isLoading && subscriptions?.length === 0 && (
@@ -91,7 +98,7 @@ export function SubscriptionsListPage() {
                         <td className="py-2 pr-4">
                           {new Date(subscription.nextRenewalDate).toLocaleDateString()}
                         </td>
-                        <td className="py-2 pr-4 capitalize">{subscription.status}</td>
+                        <td className="py-2 pr-4">{formatSubscriptionStatus(subscription)}</td>
                         <td className="py-2 pr-4 text-right">
                           <div className="flex justify-end gap-2">
                             <Link

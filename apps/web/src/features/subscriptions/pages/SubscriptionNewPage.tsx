@@ -29,9 +29,14 @@ export function SubscriptionNewPage() {
               submitting={createSubscription.isPending}
               submitLabel="Create"
               onCancel={() => navigate("/subscriptions")}
-              onSubmit={async (values) => {
-                await createSubscription.mutateAsync(values);
-                navigate("/subscriptions");
+              onSubmit={(values) => {
+                // `mutate` (not `mutateAsync`) so a rejected request doesn't
+                // also surface as an unhandled promise rejection — the error
+                // is already reflected via `createSubscription.isError`
+                // above, and `onSuccess` is the only case that should navigate.
+                createSubscription.mutate(values, {
+                  onSuccess: () => navigate("/subscriptions"),
+                });
               }}
             />
           </CardContent>

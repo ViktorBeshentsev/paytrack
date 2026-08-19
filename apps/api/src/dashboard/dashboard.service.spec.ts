@@ -1,5 +1,7 @@
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DrizzleDb } from "../db/drizzle.module";
+import { subscriptions } from "../db/schema";
 import type { FxRatesService } from "../fx-rates/fx-rates.service";
 import { DashboardService } from "./dashboard.service";
 
@@ -7,12 +9,18 @@ import { DashboardService } from "./dashboard.service";
  * Builds a chainable mock that mimics Drizzle's query builder: every method
  * returns itself so `.from().where()` etc. can be called in any order, and
  * the object is awaitable at any point, resolving to `result` — the same
- * pattern used in `subscriptions.service.spec.ts`.
+ * pattern used in `subscriptions.service.spec.ts`. `where` calls are also
+ * recorded into `whereCalls`, when supplied, so a test can assert on the
+ * actual predicate passed to a given `db.select()` call rather than only on
+ * the mocked-through result.
  */
-function chainable(result: unknown) {
+function chainable(result: unknown, whereCalls?: unknown[]) {
   const obj: Record<string, unknown> = {
     from: () => obj,
-    where: () => obj,
+    where: (arg: unknown) => {
+      whereCalls?.push(arg);
+      return obj;
+    },
     limit: () => obj,
     orderBy: () => obj,
     then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
@@ -35,6 +43,7 @@ function makeSubscription(overrides: Partial<Record<string, unknown>> = {}) {
     category: "entertainment",
     nextRenewalDate: "2026-09-01",
     status: "active",
+    trialEndDate: null,
     notes: null,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -63,10 +72,10 @@ describe("DashboardService", () => {
    * `db.select()` call. Queue up the base-currency row first, then the
    * subscriptions rows, matching call order in the service.
    */
-  function mockUserAndSubscriptions(baseCurrency: string, subs: unknown[]) {
+  function mockUserAndSubscriptions(baseCurrency: string, subs: unknown[], whereCalls?: unknown[]) {
     db.select
       .mockReturnValueOnce(chainable([{ baseCurrency }]))
-      .mockReturnValueOnce(chainable(subs));
+      .mockReturnValueOnce(chainable(subs, whereCalls));
   }
 
   describe("getSummary", () => {
@@ -124,6 +133,30 @@ describe("DashboardService", () => {
 
       expect(result.activeSubscriptionCount).toBe(1);
       expect(result.totalMonthlySpend).toBeCloseTo(10, 5);
+    });
+
+    it("regression: excludes 'trial' subscriptions from both count and spend, same as cancelled/paused", async () => {
+      // getActiveSubscriptions filters status='active' in the WHERE clause,
+      // so a user with only a trial subscription has no rows returned here —
+      // this pins down that a "trial" status is excluded by construction
+      // (same code path as cancelled/paused), not merely by coincidence.
+      mockUserAndSubscriptions("USD", []);
+
+      const result = await service.getSummary(USER_ID);
+
+      expect(result.activeSubscriptionCount).toBe(0);
+      expect(result.totalMonthlySpend).toBe(0);
+    });
+
+    it("regression: the subscriptions query itself filters on status='active' (proves trial/paused/cancelled are excluded by the predicate, not just by coincidental test data)", async () => {
+      const whereCalls: unknown[] = [];
+      mockUserAndSubscriptions("USD", [], whereCalls);
+
+      await service.getSummary(USER_ID);
+
+      expect(whereCalls[0]).toEqual(
+        and(eq(subscriptions.userId, USER_ID), eq(subscriptions.status, "active")),
+      );
     });
   });
 
