@@ -6,6 +6,7 @@ import { subscriptions } from "./subscriptions.schema";
 export const notificationTypeEnum = pgEnum("notification_type", [
   "renewal_upcoming",
   "renewal_today",
+  "trial_ending",
 ]);
 
 /**

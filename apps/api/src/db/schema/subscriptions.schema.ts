@@ -25,6 +25,7 @@ export const subscriptionStatusEnum = pgEnum("subscription_status", [
   "active",
   "cancelled",
   "paused",
+  "trial",
 ]);
 
 export const subscriptions = pgTable(
@@ -44,6 +45,7 @@ export const subscriptions = pgTable(
     category: text("category").notNull().default("other"),
     nextRenewalDate: date("next_renewal_date", { mode: "string" }).notNull(),
     status: subscriptionStatusEnum("status").notNull().default("active"),
+    trialEndDate: date("trial_end_date", { mode: "string" }),
     notes: text("notes"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -51,6 +53,7 @@ export const subscriptions = pgTable(
   (table) => [
     index("subscriptions_user_id_idx").on(table.userId),
     index("subscriptions_next_renewal_date_idx").on(table.nextRenewalDate),
+    index("subscriptions_status_idx").on(table.status),
   ],
 );
 
