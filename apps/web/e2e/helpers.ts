@@ -41,6 +41,11 @@ export async function registerViaApi(request: APIRequestContext, user: TestUser)
   }
 }
 
+/** Opens the header's burger menu, which holds the Subscriptions/Settings nav links and Sign out. */
+export async function openBurgerMenu(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Menu" }).click();
+}
+
 export function isoDateInDays(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);

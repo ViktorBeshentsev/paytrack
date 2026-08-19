@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { makeTestUser, registerViaUi } from "./helpers";
+import { makeTestUser, openBurgerMenu, registerViaUi } from "./helpers";
 
 test.describe("auth", () => {
   test("register, sign out, sign back in, session persists across reload", async ({ page }) => {
@@ -10,6 +10,7 @@ test.describe("auth", () => {
     await expect(page.getByRole("link", { name: "Paytrack" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /welcome/i })).toBeVisible();
 
+    await openBurgerMenu(page);
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL("/login");
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { isoDateInDays, makeTestUser, registerViaUi } from "./helpers";
+import { isoDateInDays, makeTestUser, openBurgerMenu, registerViaUi } from "./helpers";
 
 test.describe("subscriptions CRUD", () => {
   test("create, edit, and delete a subscription via the UI", async ({ page }) => {
@@ -8,6 +8,7 @@ test.describe("subscriptions CRUD", () => {
 
     await registerViaUi(page, user);
 
+    await openBurgerMenu(page);
     await page.getByRole("link", { name: "Subscriptions", exact: true }).click();
     await expect(page).toHaveURL("/subscriptions");
 
@@ -17,7 +18,7 @@ test.describe("subscriptions CRUD", () => {
 
     await page.locator("#name").fill(subName);
     await page.locator("#price").fill("15.99");
-    await page.locator("#category").fill("entertainment");
+    await page.locator("#category").selectOption("entertainment");
     await page.locator("#nextRenewalDate").fill(isoDateInDays(10));
     await page.getByRole("button", { name: "Create" }).click();
 

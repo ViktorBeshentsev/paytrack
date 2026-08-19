@@ -5,8 +5,10 @@ A subscription tracker: manage recurring subscriptions across currencies, see sp
 ## Features
 
 - **Subscriptions CRUD** — track name, price, currency, billing cycle (weekly/monthly/quarterly/yearly/custom), category, and renewal date.
+- **Trial periods** — mark a subscription as trialing with a trial end date; it auto-converts to active (and starts counting toward spend) once the trial ends.
+- **Payment history** — log individual payments (amount, date, status, notes) against a subscription as an immutable, per-subscription record; a subscription with logged payments can't be deleted until its history is cleared.
 - **Multi-currency dashboard** — spend-over-time and spend-by-category charts, upcoming renewals, all converted to your chosen base currency via daily-refreshed FX rates.
-- **In-app reminders** — renewal notifications generated on a schedule (7/3/1/0 days out), with a notifications bell in the UI.
+- **In-app reminders** — renewal and trial-ending notifications generated on a schedule (7/3/1/0 days out), with a notifications bell in the UI.
 - **Auth** — email/password and Google OAuth (via Better Auth), multi-tenant (every user only ever sees their own data).
 
 ## Tech stack
@@ -18,9 +20,10 @@ A subscription tracker: manage recurring subscriptions across currencies, see sp
 | Database | PostgreSQL + Drizzle ORM |
 | Auth | Better Auth (email/password + Google OAuth) |
 | Jobs / cache | Redis + BullMQ |
-| Testing | Vitest (backend unit) + Vitest/React Testing Library (frontend unit, partial coverage) + Playwright (E2E) |
+| Testing | Vitest (backend unit + real-database integration tier) + Vitest/React Testing Library (frontend unit) + Playwright (E2E) |
 | Monorepo | pnpm + Turborepo |
 | Deploy | Docker / Docker Compose |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) — build/lint/unit tests, DB integration tests, and Playwright E2E on push/PR to `main` |
 
 ## Quick start
 
