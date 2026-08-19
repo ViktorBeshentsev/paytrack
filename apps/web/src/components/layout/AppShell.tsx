@@ -67,6 +67,9 @@ export function AppShell({ children }: PropsWithChildren) {
         </div>
       </header>
       <main className="mx-auto max-w-7xl p-8">{children}</main>
+      <footer className="mx-auto max-w-7xl px-8 pb-4 text-center text-xs text-muted-foreground">
+        v{__APP_VERSION__}
+      </footer>
     </div>
   );
 }

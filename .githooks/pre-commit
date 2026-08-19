@@ -1,0 +1,10 @@
+#!/bin/sh
+# Bumps the app version on every commit (see scripts/bump-version.js) and
+# stages it so the bump is part of the commit being created — no amend,
+# no follow-up commit. Activated repo-wide via `pnpm install`'s `prepare`
+# script (`git config core.hooksPath .githooks`).
+set -e
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+node "$REPO_ROOT/scripts/bump-version.js"
+git add "$REPO_ROOT/package.json"

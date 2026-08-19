@@ -41,6 +41,8 @@ pnpm --filter api dev
 pnpm --filter web dev
 ```
 
+Either way, running `pnpm install` also activates a repo-managed git hook (`.githooks/pre-commit`, wired up via `core.hooksPath`) that auto-bumps the app's version on every commit. The current version is shown in the web app's footer.
+
 ## Scripts
 
 | Command | What it does |

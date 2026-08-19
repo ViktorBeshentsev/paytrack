@@ -1,11 +1,12 @@
 {
   "name": "paytrack",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
