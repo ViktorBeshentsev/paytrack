@@ -64,7 +64,6 @@ services:
   - type: web
     name: paytrack-web
     runtime: static
-    plan: free
     buildCommand: pnpm install --frozen-lockfile && pnpm --filter @paytrack/shared-schemas build && pnpm --filter web build
     staticPublishPath: apps/web/dist
     envVars:
