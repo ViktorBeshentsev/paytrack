@@ -1,0 +1,160 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  TEST_DATABASE_URL: postgresql://paytrack:paytrack@localhost:5432/paytrack_test
+
+jobs:
+  # Fast job: build, lint, unit tests. No services/secrets required — these
+  # don't bootstrap the full Nest AppModule, so no DB/Redis/env vars needed.
+  build-lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+  # Real-database integration tier (apps/api's `*.integration.spec.ts`).
+  # Only needs Postgres — migrations run automatically via the tier's own
+  # Vitest globalSetup, so no separate migrate step is required here.
+  integration:
+    needs: build-lint-test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: paytrack
+          POSTGRES_PASSWORD: paytrack
+          POSTGRES_DB: paytrack_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U paytrack"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run API integration tests
+        run: pnpm --filter api test:integration
+        env:
+          E2E_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+
+  # Playwright E2E through the real UI/API/DB. Google OAuth is intentionally
+  # excluded (see apps/web/e2e/*.spec.ts) — only email/password flows run.
+  e2e:
+    needs: build-lint-test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: paytrack
+          POSTGRES_PASSWORD: paytrack
+          POSTGRES_DB: paytrack_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U paytrack"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        # Required even though Playwright spawns dev-mode servers: `pnpm
+        # --filter web test:e2e` bypasses turbo's dependsOn:["build"] wiring,
+        # and @paytrack/shared-schemas resolves to dist/* at runtime.
+        run: pnpm build
+
+      - name: Install Playwright browsers
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Run database migrations
+        # Playwright's dev-mode webServer doesn't run migrations itself, so
+        # apply them explicitly before the suite starts.
+        run: pnpm --filter api exec tsx src/db/migrate.ts
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+
+      - name: Run Playwright E2E tests
+        run: pnpm --filter web test:e2e
+        env:
+          E2E_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          GOOGLE_CLIENT_ID: ci-placeholder-client-id
+          GOOGLE_CLIENT_SECRET: ci-placeholder-client-secret
+          API_PUBLIC_URL: http://localhost:3000
+          WEB_PUBLIC_URL: http://localhost:5173
+          REDIS_URL: redis://localhost:6379
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/test-results
+          retention-days: 7
