@@ -74,7 +74,14 @@ export async function createAuth(db: DrizzleDb, env: BetterAuthEnv) {
     },
     advanced: {
       defaultCookieAttributes: {
-        sameSite: "lax",
+        // "None" is required for the session cookie to be sent on
+        // cross-site fetch/XHR requests (e.g. a GitHub Pages frontend
+        // calling a Render-hosted API) — "Lax" only allows top-level
+        // navigations cross-site. "None" requires Secure, which is exactly
+        // when this branch fires; local dev (http://) keeps "lax" as
+        // before (unaffected — Chromium treats all localhost ports as
+        // same-site regardless of port).
+        sameSite: env.apiPublicUrl.startsWith("https://") ? "none" : "lax",
         secure: env.apiPublicUrl.startsWith("https://"),
       },
     },

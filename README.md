@@ -22,7 +22,7 @@ A subscription tracker: manage recurring subscriptions across currencies, see sp
 | Jobs / cache | Redis + BullMQ |
 | Testing | Vitest (backend unit + real-database integration tier) + Vitest/React Testing Library (frontend unit) + Playwright (E2E) |
 | Monorepo | pnpm + Turborepo |
-| Deploy | Docker / Docker Compose |
+| Deploy | Docker / Docker Compose (self-host everything), or split: GitHub Pages (frontend) + Render (backend) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) — build/lint/unit tests, DB integration tests, and Playwright E2E on push/PR to `main` |
 
 ## Quick start
@@ -42,6 +42,21 @@ pnpm --filter web dev
 ```
 
 Either way, running `pnpm install` also activates a repo-managed git hook (`.githooks/pre-commit`, wired up via `core.hooksPath`) that auto-bumps the app's version on every commit. The current version is shown in the web app's footer.
+
+## Deploy
+
+**Self-hosted (Docker Compose)** — the primary path above, works as-is on any host that can run `docker compose up --build` with a real domain/TLS in front of it.
+
+**Split: GitHub Pages (frontend) + Render (backend)** — GitHub Pages only serves static files, so the API needs to run elsewhere. This repo is set up for that split:
+
+1. Backend on [Render](https://render.com): dashboard → **New +** → **Blueprint** → connect this repo. `render.yaml` provisions a free Postgres DB, a free Redis (Key Value) instance, and the `apps/api` web service together. After it's created, fill in these env vars on the `paytrack-api` service (Environment tab) — they're intentionally left blank in the Blueprint:
+   - `BETTER_AUTH_SECRET` — any random string ≥16 characters.
+   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — your OAuth client (or any placeholder if you don't need Google sign-in on the deployed site; email/password still works).
+   - `API_PUBLIC_URL` — the service's own `.onrender.com` URL, shown in the dashboard once created.
+   - `WEB_PUBLIC_URL` — the GitHub Pages URL from step 2 below (`https://<username>.github.io/<repo>`).
+2. Frontend on GitHub Pages: repo Settings → Pages → Source = **GitHub Actions**. Set a repository **variable** (Settings → Secrets and variables → Actions → Variables, not Secrets — it's a public URL) named `VITE_API_URL` to the Render URL from step 1. Push to `main` (or run the workflow manually) — `.github/workflows/deploy-pages.yml` builds and publishes `apps/web` to `https://<username>.github.io/<repo>/`.
+
+Render's free Postgres expires 30 days after creation (14-day grace period, then deleted) and the free web service spins down after 15 minutes idle (30-60s cold start on the next request) — fine for a demo, upgrade to a paid Postgres plan for anything you need to persist long-term.
 
 ## Scripts
 

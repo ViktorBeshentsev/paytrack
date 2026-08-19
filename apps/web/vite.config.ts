@@ -21,6 +21,9 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(rootPkg.version),
   },
+  // Only the GitHub Pages deploy workflow sets VITE_BASE_PATH (project
+  // sites serve from /<repo>/, not /) — Docker/local builds are unaffected.
+  base: process.env.VITE_BASE_PATH ?? "/",
   server: {
     port: 5173,
   },
