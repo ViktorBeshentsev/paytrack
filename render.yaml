@@ -1,10 +1,14 @@
-# Render Blueprint for Paytrack's backend (apps/api) — the frontend (apps/web)
-# deploys separately to GitHub Pages via .github/workflows/deploy-pages.yml.
+# Render Blueprint for all of Paytrack — API + frontend, both on Render
+# (the repo is private, and GitHub Pages requires a paid GitHub plan for
+# private repos, so the frontend lives here too instead of on Pages).
 #
 # Usage: Render dashboard → New + → Blueprint → connect this repo. Render
-# provisions the database, key-value store, and web service below together.
-# After creation, fill in the `sync: false` env vars on the web service in
-# the Render dashboard (Environment tab) — see README.md's Deploy section.
+# provisions everything below together. After creation, fill in the
+# `sync: false` env vars on paytrack-api in the Render dashboard
+# (Environment tab) — see README.md's Deploy section. Once paytrack-web's
+# real URL is known, update paytrack-api's WEB_PUBLIC_URL to match, and
+# paytrack-web's VITE_API_URL if paytrack-api's URL differs from the
+# guess below.
 #
 # If Render's schema has moved on since this was written and the Blueprint
 # fails to parse, the dashboard's validation error will point at the exact
@@ -49,9 +53,29 @@ services:
       - key: GOOGLE_CLIENT_SECRET
         sync: false
       # This service's own public URL, e.g. https://paytrack-api.onrender.com
-      # (shown in the Render dashboard right after the service is created).
+      # (shown in the Render dashboard right after the service is created —
+      # Render appends a random suffix if the plain name is already taken).
       - key: API_PUBLIC_URL
         sync: false
-      # The GitHub Pages URL, e.g. https://<username>.github.io/paytrack
+      # paytrack-web's public URL (see below) — update once it's known.
       - key: WEB_PUBLIC_URL
         sync: false
+
+  - type: web
+    name: paytrack-web
+    runtime: static
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @paytrack/shared-schemas build && pnpm --filter web build
+    staticPublishPath: apps/web/dist
+    envVars:
+      # Baked into the static bundle at build time (Vite convention).
+      # paytrack-api's confirmed live URL — update here (and redeploy) if
+      # that service is ever recreated under a different URL.
+      - key: VITE_API_URL
+        value: https://paytrack-api-3ubm.onrender.com
+    routes:
+      # SPA fallback — this is a client-side-routed React app, so any path
+      # not matching a real static file must still serve index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html

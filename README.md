@@ -22,7 +22,7 @@ A subscription tracker: manage recurring subscriptions across currencies, see sp
 | Jobs / cache | Redis + BullMQ |
 | Testing | Vitest (backend unit + real-database integration tier) + Vitest/React Testing Library (frontend unit) + Playwright (E2E) |
 | Monorepo | pnpm + Turborepo |
-| Deploy | Docker / Docker Compose (self-host everything), or split: GitHub Pages (frontend) + Render (backend) |
+| Deploy | Docker / Docker Compose (self-host everything), or Render (both the API and the static frontend) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) — build/lint/unit tests, DB integration tests, and Playwright E2E on push/PR to `main` |
 
 ## Quick start
@@ -47,16 +47,17 @@ Either way, running `pnpm install` also activates a repo-managed git hook (`.git
 
 **Self-hosted (Docker Compose)** — the primary path above, works as-is on any host that can run `docker compose up --build` with a real domain/TLS in front of it.
 
-**Split: GitHub Pages (frontend) + Render (backend)** — GitHub Pages only serves static files, so the API needs to run elsewhere. This repo is set up for that split:
+**Render (API + frontend together)** — GitHub Pages was the original plan, but it requires a paid GitHub plan for a private repo, so both apps deploy to [Render](https://render.com) instead via `render.yaml`:
 
-1. Backend on [Render](https://render.com): dashboard → **New +** → **Blueprint** → connect this repo. `render.yaml` provisions a free Postgres DB, a free Redis (Key Value) instance, and the `apps/api` web service together. After it's created, fill in these env vars on the `paytrack-api` service (Environment tab) — they're intentionally left blank in the Blueprint:
+1. Dashboard → **New +** → **Blueprint** → connect this repo. Render provisions a free Postgres DB, a free Redis (Key Value) instance, the `apps/api` web service (Docker), and the `apps/web` static site together.
+2. Fill in these env vars on the **`paytrack-api`** service (Environment tab) — intentionally left blank in the Blueprint:
    - `BETTER_AUTH_SECRET` — any random string ≥16 characters.
    - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — your OAuth client (or any placeholder if you don't need Google sign-in on the deployed site; email/password still works).
-   - `API_PUBLIC_URL` — the service's own `.onrender.com` URL, shown in the dashboard once created.
-   - `WEB_PUBLIC_URL` — the GitHub Pages URL from step 2 below (`https://<username>.github.io/<repo>`).
-2. Frontend on GitHub Pages: repo Settings → Pages → Source = **GitHub Actions**. Set a repository **variable** (Settings → Secrets and variables → Actions → Variables, not Secrets — it's a public URL) named `VITE_API_URL` to the Render URL from step 1. Push to `main` (or run the workflow manually) — `.github/workflows/deploy-pages.yml` builds and publishes `apps/web` to `https://<username>.github.io/<repo>/`.
+   - `API_PUBLIC_URL` — this service's own `.onrender.com` URL, shown in the dashboard once created (Render appends a random suffix if the plain name is taken).
+   - `WEB_PUBLIC_URL` — the `paytrack-web` static site's `.onrender.com` URL, same caveat.
+3. `render.yaml`'s `paytrack-web` service hardcodes `VITE_API_URL` to `paytrack-api`'s current URL (it has to be known at build time, baked into the static bundle) — if `paytrack-api` is ever recreated under a different URL, update that line and redeploy `paytrack-web`.
 
-Render's free Postgres expires 30 days after creation (14-day grace period, then deleted) and the free web service spins down after 15 minutes idle (30-60s cold start on the next request) — fine for a demo, upgrade to a paid Postgres plan for anything you need to persist long-term.
+Render's free Postgres expires 30 days after creation (14-day grace period, then deleted) and the free `paytrack-api` service spins down after 15 minutes idle (30-60s cold start on the next request) — fine for a demo, upgrade to a paid Postgres plan for anything you need to persist long-term. The static `paytrack-web` site has no such cold-start (static hosting stays up).
 
 ## Scripts
 
