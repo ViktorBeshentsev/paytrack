@@ -17,6 +17,30 @@ export interface PopoverProps {
 export function Popover({ trigger, children, align = "end", className }: PopoverProps) {
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const [panelPosition, setPanelPosition] = React.useState<{ top: number; left: number } | null>(
+    null,
+  );
+
+  // `right-0`/`left-0` alone position the panel relative to the trigger's
+  // own (small) box — fine when the trigger sits at the container's edge
+  // (e.g. BurgerMenu, last in the header), but a trigger anywhere else
+  // (e.g. NotificationsBell, not the last icon) lets a wide panel hang off
+  // the trigger's edge and clip past the viewport on narrow screens. Measure
+  // and clamp against the actual viewport instead.
+  React.useLayoutEffect(() => {
+    if (!open || !containerRef.current || !panelRef.current) return;
+    const triggerRect = containerRef.current.getBoundingClientRect();
+    const panelWidth = panelRef.current.offsetWidth;
+    const margin = 16;
+    const idealLeft =
+      align === "end" ? triggerRect.right - panelWidth : triggerRect.left;
+    const left = Math.min(
+      Math.max(idealLeft, margin),
+      window.innerWidth - panelWidth - margin,
+    );
+    setPanelPosition({ top: triggerRect.bottom + 8, left });
+  }, [open, align]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -45,6 +69,8 @@ export function Popover({ trigger, children, align = "end", className }: Popover
       </button>
       {open && (
         <div
+          ref={panelRef}
+          style={panelPosition ? { position: "fixed", top: panelPosition.top, left: panelPosition.left } : undefined}
           className={cn(
             "absolute z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-border bg-card text-card-foreground shadow-lg",
             align === "end" ? "right-0" : "left-0",
