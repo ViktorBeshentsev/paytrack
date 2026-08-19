@@ -81,7 +81,7 @@ export function LogPaymentDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="log-payment-title"
-        className="w-full max-w-sm rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg"
+        className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="log-payment-title" className="text-lg font-semibold">

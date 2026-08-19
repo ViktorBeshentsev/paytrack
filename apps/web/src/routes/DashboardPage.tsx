@@ -40,9 +40,9 @@ export function DashboardPage() {
         <h1 className="text-2xl font-semibold">Dashboard</h1>
 
         <Card>
-          <CardHeader className="flex-row items-center justify-between">
+          <CardHeader className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Welcome{session?.user?.name ? `, ${session.user.name}` : ""}</CardTitle>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <Link to="/subscriptions" className={cn(buttonVariants({ variant: "outline" }))}>
                 <ListChecks className="h-4 w-4" />
                 Manage subscriptions

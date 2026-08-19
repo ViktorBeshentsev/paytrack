@@ -46,13 +46,13 @@ export function AppShell({ children }: PropsWithChildren) {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-8 py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-8">
           <div className="flex items-center gap-2">
             <Link to="/" className="flex items-center gap-2 text-lg font-semibold text-foreground">
               <Logo size={24} />
               Paytrack
             </Link>
-            <span className="text-xs text-muted-foreground">v{__APP_VERSION__}</span>
+            <span className="hidden text-xs text-muted-foreground sm:inline">v{__APP_VERSION__}</span>
           </div>
           <div className="flex items-center gap-3">
             <NotificationsBell />
@@ -69,7 +69,7 @@ export function AppShell({ children }: PropsWithChildren) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl p-8">{children}</main>
+      <main className="mx-auto max-w-7xl p-4 sm:p-8">{children}</main>
     </div>
   );
 }
