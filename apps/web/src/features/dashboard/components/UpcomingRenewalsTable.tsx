@@ -1,15 +1,6 @@
+import { useTranslation } from "react-i18next";
+import { formatCurrency, formatDate } from "@/lib/format";
 import type { UpcomingRenewal } from "../types";
-
-function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
-}
-
-function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-}
 
 export function UpcomingRenewalsTable({
   renewals,
@@ -18,8 +9,10 @@ export function UpcomingRenewalsTable({
   renewals: UpcomingRenewal[];
   baseCurrency: string;
 }) {
+  const { t } = useTranslation("dashboard");
+
   if (renewals.length === 0) {
-    return <p className="text-sm text-muted-foreground">No renewals in this window.</p>;
+    return <p className="text-sm text-muted-foreground">{t("renewalsEmpty")}</p>;
   }
 
   return (
@@ -27,10 +20,10 @@ export function UpcomingRenewalsTable({
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="border-b border-border text-muted-foreground">
-            <th className="py-2 pr-4 font-medium">Name</th>
-            <th className="py-2 pr-4 font-medium">Category</th>
-            <th className="py-2 pr-4 font-medium">Renews</th>
-            <th className="py-2 pr-4 text-right font-medium">Price</th>
+            <th className="py-2 pr-4 font-medium">{t("tableName")}</th>
+            <th className="py-2 pr-4 font-medium">{t("tableCategory")}</th>
+            <th className="py-2 pr-4 font-medium">{t("tableRenews")}</th>
+            <th className="py-2 pr-4 text-right font-medium">{t("tablePrice")}</th>
           </tr>
         </thead>
         <tbody>
@@ -38,7 +31,9 @@ export function UpcomingRenewalsTable({
             <tr key={renewal.id} className="border-b border-border last:border-0">
               <td className="py-2 pr-4 font-medium text-foreground">{renewal.name}</td>
               <td className="py-2 pr-4 capitalize text-muted-foreground">{renewal.category}</td>
-              <td className="py-2 pr-4 text-muted-foreground">{formatDate(renewal.nextRenewalDate)}</td>
+              <td className="py-2 pr-4 text-muted-foreground">
+                {formatDate(`${renewal.nextRenewalDate}T00:00:00`)}
+              </td>
               <td className="py-2 pr-4 text-right tabular-nums text-foreground">
                 {formatCurrency(renewal.price, renewal.currency)}
                 {renewal.currency !== baseCurrency && (

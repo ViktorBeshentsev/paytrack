@@ -1,10 +1,8 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatCurrency } from "@/lib/format";
 import type { DuplicateSubscriptionGroup } from "../types";
-
-function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
-}
 
 export interface DuplicateSubscriptionsCardProps {
   groups: DuplicateSubscriptionGroup[];
@@ -24,6 +22,8 @@ export function DuplicateSubscriptionsCard({
   isLoading,
   isError,
 }: DuplicateSubscriptionsCardProps) {
+  const { t } = useTranslation("dashboard");
+
   if (!isLoading && !isError && groups.length === 0) {
     return null;
   }
@@ -31,12 +31,12 @@ export function DuplicateSubscriptionsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Possible duplicate subscriptions</CardTitle>
+        <CardTitle>{t("duplicateSubscriptionsTitle")}</CardTitle>
       </CardHeader>
       <CardContent>
-        {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
+        {isLoading && <p className="text-sm text-muted-foreground">{t("loading")}</p>}
         {!isLoading && isError && (
-          <p className="text-sm text-destructive">Failed to load duplicate subscriptions.</p>
+          <p className="text-sm text-destructive">{t("duplicateSubscriptionsError")}</p>
         )}
         {!isLoading && !isError && groups.length > 0 && (
           <ul className="flex flex-col gap-4">

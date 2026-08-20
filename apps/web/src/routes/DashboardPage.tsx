@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, ListChecks } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { buttonVariants } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/format";
 import { useProfile } from "@/features/profile/hooks/useProfile";
 import { useDashboardSummary } from "@/features/dashboard/hooks/useDashboardSummary";
 import { useSpendOverTime } from "@/features/dashboard/hooks/useSpendOverTime";
@@ -18,11 +20,8 @@ import { SpendByCategoryChart } from "@/features/dashboard/components/SpendByCat
 import { UpcomingRenewalsTable } from "@/features/dashboard/components/UpcomingRenewalsTable";
 import { DuplicateSubscriptionsCard } from "@/features/dashboard/components/DuplicateSubscriptionsCard";
 
-function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
-}
-
 export function DashboardPage() {
+  const { t } = useTranslation("dashboard");
   const { data: session } = useSession();
   const profile = useProfile();
   const summary = useDashboardSummary();
@@ -43,35 +42,39 @@ export function DashboardPage() {
   return (
     <AppShell>
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
 
         {isOverBudget && monthlyBudget !== null && summary.data && (
           <div className="flex items-start gap-3 rounded-md border border-amber-400/50 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-950 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p>
-              Your monthly spend ({formatCurrency(summary.data.totalMonthlySpend, baseCurrency)})
-              has reached your budget of {formatCurrency(monthlyBudget, baseCurrency)}.
+              {t("budgetWarning", {
+                spend: formatCurrency(summary.data.totalMonthlySpend, baseCurrency),
+                budget: formatCurrency(monthlyBudget, baseCurrency),
+              })}
             </p>
           </div>
         )}
 
         <Card>
           <CardHeader className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle>Welcome{session?.user?.name ? `, ${session.user.name}` : ""}</CardTitle>
+            <CardTitle>
+              {session?.user?.name ? t("welcomeWithName", { name: session.user.name }) : t("welcome")}
+            </CardTitle>
             <div className="flex flex-wrap items-center gap-4">
               <Link to="/subscriptions" className={cn(buttonVariants({ variant: "outline" }))}>
                 <ListChecks className="h-4 w-4" />
-                Manage subscriptions
+                {t("manageSubscriptions")}
               </Link>
               <Link to="/subscriptions/new" className={cn(buttonVariants())}>
-                New subscription
+                {t("newSubscription")}
               </Link>
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-8">
               <div>
-                <p className="text-sm text-muted-foreground">Monthly spend</p>
+                <p className="text-sm text-muted-foreground">{t("monthlySpend")}</p>
                 <p className="text-3xl font-semibold text-foreground">
                   {summary.isLoading
                     ? "..."
@@ -79,16 +82,14 @@ export function DashboardPage() {
                 </p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Active subscriptions</p>
+                <p className="text-sm text-muted-foreground">{t("activeSubscriptions")}</p>
                 <p className="text-3xl font-semibold text-foreground">
                   {summary.isLoading ? "..." : (summary.data?.activeSubscriptionCount ?? 0)}
                 </p>
               </div>
             </div>
             {summary.isError && (
-              <p className="text-sm text-destructive">
-                Failed to load dashboard summary. Please try refreshing.
-              </p>
+              <p className="text-sm text-destructive">{t("summaryError")}</p>
             )}
           </CardContent>
         </Card>
@@ -96,24 +97,24 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Spend over time</CardTitle>
+              <CardTitle>{t("spendOverTimeTitle")}</CardTitle>
               <Select
-                aria-label="Spend over time period"
+                aria-label={t("spendOverTimePeriodLabel")}
                 className="w-auto"
                 value={spendOverTimeMonths}
                 onChange={(e) => setSpendOverTimeMonths(Number(e.target.value))}
               >
-                <option value={3}>Last 3 months</option>
-                <option value={6}>Last 6 months</option>
-                <option value={12}>Last 12 months</option>
-                <option value={24}>Last 24 months</option>
+                <option value={3}>{t("last3Months")}</option>
+                <option value={6}>{t("last6Months")}</option>
+                <option value={12}>{t("last12Months")}</option>
+                <option value={24}>{t("last24Months")}</option>
               </Select>
             </CardHeader>
             <CardContent>
               {spendOverTime.isLoading ? (
-                <p className="text-sm text-muted-foreground">Loading...</p>
+                <p className="text-sm text-muted-foreground">{t("loading")}</p>
               ) : spendOverTime.isError ? (
-                <p className="text-sm text-destructive">Failed to load spend over time.</p>
+                <p className="text-sm text-destructive">{t("spendOverTimeError")}</p>
               ) : (
                 <SpendOverTimeChart data={spendOverTime.data ?? []} currency={baseCurrency} />
               )}
@@ -122,24 +123,24 @@ export function DashboardPage() {
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Spend by category</CardTitle>
+              <CardTitle>{t("spendByCategoryTitle")}</CardTitle>
               <Select
-                aria-label="Spend by category period"
+                aria-label={t("spendByCategoryPeriodLabel")}
                 className="w-auto"
                 value={spendByCategoryMonths}
                 onChange={(e) => setSpendByCategoryMonths(Number(e.target.value))}
               >
-                <option value={3}>Last 3 months</option>
-                <option value={6}>Last 6 months</option>
-                <option value={9}>Last 9 months</option>
-                <option value={12}>Last 12 months</option>
+                <option value={3}>{t("last3Months")}</option>
+                <option value={6}>{t("last6Months")}</option>
+                <option value={9}>{t("last9Months")}</option>
+                <option value={12}>{t("last12Months")}</option>
               </Select>
             </CardHeader>
             <CardContent>
               {spendByCategory.isLoading ? (
-                <p className="text-sm text-muted-foreground">Loading...</p>
+                <p className="text-sm text-muted-foreground">{t("loading")}</p>
               ) : spendByCategory.isError ? (
-                <p className="text-sm text-destructive">Failed to load spend by category.</p>
+                <p className="text-sm text-destructive">{t("spendByCategoryError")}</p>
               ) : (
                 <SpendByCategoryChart data={spendByCategory.data ?? []} currency={baseCurrency} />
               )}
@@ -149,13 +150,13 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Upcoming renewals (next 30 days)</CardTitle>
+            <CardTitle>{t("upcomingRenewalsTitle")}</CardTitle>
           </CardHeader>
           <CardContent>
             {upcomingRenewals.isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading...</p>
+              <p className="text-sm text-muted-foreground">{t("loading")}</p>
             ) : upcomingRenewals.isError ? (
-              <p className="text-sm text-destructive">Failed to load upcoming renewals.</p>
+              <p className="text-sm text-destructive">{t("upcomingRenewalsError")}</p>
             ) : (
               <UpcomingRenewalsTable
                 renewals={upcomingRenewals.data ?? []}

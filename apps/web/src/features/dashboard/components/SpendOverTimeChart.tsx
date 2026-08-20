@@ -7,7 +7,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "@/lib/theme";
+import { formatCurrency } from "@/lib/format";
 import type { SpendOverTimePoint } from "../types";
 
 const SERIES_COLOR = "#2a78d6"; // dataviz palette categorical slot 1 (blue), light
@@ -28,14 +30,6 @@ function formatMonth(month: string): string {
   const [year, m] = month.split("-");
   const date = new Date(Number(year), Number(m) - 1, 1);
   return date.toLocaleDateString(undefined, { month: "short", year: "2-digit" });
-}
-
-function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(value);
 }
 
 interface TooltipPayloadItem {
@@ -76,6 +70,7 @@ export function SpendOverTimeChart({
   data: SpendOverTimePoint[];
   currency: string;
 }) {
+  const { t } = useTranslation("dashboard");
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const seriesColor = isDark ? SERIES_COLOR_DARK : SERIES_COLOR;
@@ -85,7 +80,7 @@ export function SpendOverTimeChart({
   const chartSurface = isDark ? CHART_SURFACE_DARK : CHART_SURFACE;
 
   if (data.length === 0) {
-    return <p className="text-sm text-muted-foreground">No spend data yet.</p>;
+    return <p className="text-sm text-muted-foreground">{t("noSpendData")}</p>;
   }
 
   return (

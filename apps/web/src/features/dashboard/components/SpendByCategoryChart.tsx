@@ -1,5 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "@/lib/theme";
+import { formatCurrency } from "@/lib/format";
 import type { SpendByCategoryEntry } from "../types";
 
 // Sequential single-hue ramp (dataviz: "compare magnitude" -> sequential,
@@ -23,14 +25,6 @@ const MUTED_TEXT = "#64748b"; // --muted-foreground, light
 const MUTED_TEXT_DARK = "#a1a1aa"; // --muted-foreground, dark
 const CURSOR_FILL = "#f1f5f9"; // --muted, light
 const CURSOR_FILL_DARK = "#27272a"; // --muted, dark
-
-function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
 
 interface TooltipPayloadItem {
   payload: SpendByCategoryEntry;
@@ -68,6 +62,7 @@ export function SpendByCategoryChart({
   data: SpendByCategoryEntry[];
   currency: string;
 }) {
+  const { t } = useTranslation("dashboard");
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const hueSteps = isDark ? HUE_STEPS_DARK : HUE_STEPS;
@@ -77,7 +72,7 @@ export function SpendByCategoryChart({
   const cursorFill = isDark ? CURSOR_FILL_DARK : CURSOR_FILL;
 
   if (data.length === 0) {
-    return <p className="text-sm text-muted-foreground">No active subscriptions yet.</p>;
+    return <p className="text-sm text-muted-foreground">{t("noActiveSubscriptions")}</p>;
   }
 
   // Size the reserved category-label column to the longest actual label
