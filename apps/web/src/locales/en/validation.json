@@ -18,5 +18,8 @@
   "invalidEmail": "Enter a valid email address.",
   "passwordTooShort": "Password is too short.",
   "genericSignInFailed": "Failed to sign in.",
-  "genericRegisterFailed": "Failed to register."
+  "genericRegisterFailed": "Failed to register.",
+  "trialCannotBePaused": "A trial subscription cannot be paused.",
+  "onlyPausedOrCancelledCanBeArchived": "Only paused or cancelled subscriptions can be archived.",
+  "duplicateActiveSubscription": "You already have an active or trial subscription named \"{{name}}\"."
 }

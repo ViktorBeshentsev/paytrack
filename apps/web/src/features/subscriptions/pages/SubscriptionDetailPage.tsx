@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppShell } from "@/components/layout/AppShell";
 import { formatCurrency } from "@/lib/format";
+import { translateErrorMessage } from "@/lib/translate-error-message";
 import { SubscriptionForm } from "../components/SubscriptionForm";
 import { BILLING_CYCLE_LABEL_KEY, CATEGORY_LABEL_KEY, formatSubscriptionStatus } from "../format-status";
 import { useSubscription } from "../hooks/useSubscription";
@@ -13,6 +14,7 @@ import { useRestoreSubscription } from "../hooks/useRestoreSubscription";
 
 export function SubscriptionDetailPage() {
   const { t } = useTranslation("subscriptions");
+  const { t: tValidation } = useTranslation("validation");
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: subscription, isLoading, isError } = useSubscription(id);
@@ -71,7 +73,10 @@ export function SubscriptionDetailPage() {
             <CardContent>
               {(archiveSubscription.isError || restoreSubscription.isError) && (
                 <p className="mb-3 text-sm text-destructive">
-                  {((archiveSubscription.error ?? restoreSubscription.error) as Error).message}
+                  {translateErrorMessage(
+                    ((archiveSubscription.error ?? restoreSubscription.error) as Error).message,
+                    tValidation,
+                  )}
                 </p>
               )}
               {subscription.status === "archived" ? (
@@ -112,7 +117,10 @@ export function SubscriptionDetailPage() {
                 <>
                   {updateSubscription.isError && (
                     <p className="mb-3 text-sm text-destructive">
-                      {(updateSubscription.error as Error).message}
+                      {translateErrorMessage(
+                        (updateSubscription.error as Error).message,
+                        tValidation,
+                      )}
                     </p>
                   )}
                   <SubscriptionForm

@@ -1,63 +1,116 @@
 [
   {
+    "version": "0.0.47",
+    "date": "2026-08-20",
+    "message": "Translate backend business-rule error messages instead of showing raw English"
+  },
+  {
     "version": "0.0.46",
     "date": "2026-08-20",
-    "message": "Remove passive duplicate-subscriptions dashboard card; hard-block duplicates at creation instead"
+    "message": "Remove passive duplicate-subscriptions dashboard card; hard-block duplicates at creation instead",
+    "translations": {
+      "ru": "Убрана пассивная карточка дублирующихся подписок на панели; вместо этого — жёсткая блокировка дублей при создании",
+      "uk": "Прибрано пасивну картку дублікатів підписок на панелі; замість цього — жорстке блокування дублів під час створення"
+    }
   },
   {
     "version": "0.0.45",
     "date": "2026-08-20",
-    "message": "Fix stale E2E test: subscriptions CRUD flow used the removed hard-delete UI"
+    "message": "Fix stale E2E test: subscriptions CRUD flow used the removed hard-delete UI",
+    "translations": {
+      "ru": "Исправлен устаревший E2E-тест: сценарий CRUD подписок использовал удалённый интерфейс жёсткого удаления",
+      "uk": "Виправлено застарілий E2E-тест: сценарій CRUD підписок використовував видалений інтерфейс жорсткого видалення"
+    }
   },
   {
     "version": "0.0.44",
     "date": "2026-08-20",
-    "message": "Fix migration 0015 crashing on a fresh database (CI, new dev setup)"
+    "message": "Fix migration 0015 crashing on a fresh database (CI, new dev setup)",
+    "translations": {
+      "ru": "Исправлено падение миграции 0015 на новой базе данных (CI, настройка окружения с нуля)",
+      "uk": "Виправлено збій міграції 0015 на новій базі даних (CI, налаштування середовища з нуля)"
+    }
   },
   {
     "version": "0.0.43",
     "date": "2026-08-20",
-    "message": "Apply visual redesign: indigo palette, softened shadows, wider spacing"
+    "message": "Apply visual redesign: indigo palette, softened shadows, wider spacing",
+    "translations": {
+      "ru": "Применён визуальный редизайн: индиговая палитра, смягчённые тени, увеличенные отступы",
+      "uk": "Застосовано візуальний редизайн: індигова палітра, пом'якшені тіні, збільшені відступи"
+    }
   },
   {
     "version": "0.0.42",
     "date": "2026-08-20",
-    "message": "Fix UAH FX conversion via NBU rate source; show honest null instead of fabricated 0"
+    "message": "Fix UAH FX conversion via NBU rate source; show honest null instead of fabricated 0",
+    "translations": {
+      "ru": "Исправлена конвертация гривны через курс НБУ; вместо выдуманного нуля теперь честно показывается отсутствие значения",
+      "uk": "Виправлено конвертацію гривні через курс НБУ; замість вигаданого нуля тепер чесно показується відсутність значення"
+    }
   },
   {
     "version": "0.0.41",
     "date": "2026-08-20",
-    "message": "Remove Payment History feature; add subscription archive/restore lifecycle rules"
+    "message": "Remove Payment History feature; add subscription archive/restore lifecycle rules",
+    "translations": {
+      "ru": "Удалена функция истории платежей; добавлены правила архивации и восстановления подписок",
+      "uk": "Видалено функцію історії платежів; додано правила архівації та відновлення підписок"
+    }
   },
   {
     "version": "0.0.40",
     "date": "2026-08-20",
-    "message": "Localize notification text via structured metadata instead of pre-rendered English"
+    "message": "Localize notification text via structured metadata instead of pre-rendered English",
+    "translations": {
+      "ru": "Локализован текст уведомлений через структурированные метаданные вместо готового английского текста",
+      "uk": "Локалізовано текст сповіщень через структуровані метадані замість готового англійського тексту"
+    }
   },
   {
     "version": "0.0.39",
     "date": "2026-08-20",
-    "message": "Localize changelog entries via hand-translated ru/uk text in CHANGELOG.json"
+    "message": "Localize changelog entries via hand-translated ru/uk text in CHANGELOG.json",
+    "translations": {
+      "ru": "Локализованы записи журнала изменений через переведённый вручную текст на русском и украинском в CHANGELOG.json",
+      "uk": "Локалізовано записи журналу змін через перекладений вручну текст російською та українською в CHANGELOG.json"
+    }
   },
   {
     "version": "0.0.38",
     "date": "2026-08-20",
-    "message": "Add unit tests for useArchiveSubscription/useRestoreSubscription"
+    "message": "Add unit tests for useArchiveSubscription/useRestoreSubscription",
+    "translations": {
+      "ru": "Добавлены модульные тесты для useArchiveSubscription/useRestoreSubscription",
+      "uk": "Додано модульні тести для useArchiveSubscription/useRestoreSubscription"
+    }
   },
   {
     "version": "0.0.37",
     "date": "2026-08-20",
-    "message": "Archive subscriptions instead of hard-deleting them"
+    "message": "Archive subscriptions instead of hard-deleting them",
+    "translations": {
+      "ru": "Подписки теперь архивируются вместо безвозвратного удаления",
+      "uk": "Підписки тепер архівуються замість безповоротного видалення"
+    }
   },
   {
     "version": "0.0.36",
     "date": "2026-08-20",
-    "message": "Fix Y-axis price labels clipping on the spend-over-time chart"
+    "message": "Fix Y-axis price labels clipping on the spend-over-time chart",
+    "translations": {
+      "ru": "Исправлено обрезание подписей цен по оси Y на графике расходов по времени",
+      "uk": "Виправлено обрізання підписів цін по осі Y на графіку витрат за часом"
+    }
   },
   {
     "version": "0.0.35",
     "date": "2026-08-20",
-    "message": "Disable react-i18next Suspense mode (no Suspense boundary exists)"
+    "message": "Disable react-i18next Suspense mode (no Suspense boundary exists)",
+    "translations": {
+      "ru": "Отключён режим Suspense в react-i18next (в приложении нет границы Suspense)",
+      "uk": "Вимкнено режим Suspense у react-i18next (у застосунку немає межі Suspense)"
+    }
   },
   {
     "version": "0.0.34",

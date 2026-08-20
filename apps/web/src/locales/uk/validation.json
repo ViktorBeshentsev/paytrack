@@ -18,5 +18,8 @@
   "invalidEmail": "Введіть коректний email.",
   "passwordTooShort": "Пароль занадто короткий.",
   "genericSignInFailed": "Не вдалося увійти.",
-  "genericRegisterFailed": "Не вдалося зареєструватися."
+  "genericRegisterFailed": "Не вдалося зареєструватися.",
+  "trialCannotBePaused": "Пробну підписку не можна призупинити.",
+  "onlyPausedOrCancelledCanBeArchived": "Архівувати можна лише призупинені або скасовані підписки.",
+  "duplicateActiveSubscription": "У вас уже є активна або пробна підписка з назвою «{{name}}»."
 }

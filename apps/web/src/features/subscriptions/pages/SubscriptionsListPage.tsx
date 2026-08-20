@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { translateErrorMessage } from "@/lib/translate-error-message";
 import { useSubscriptions } from "../hooks/useSubscriptions";
 import { useArchiveSubscription } from "../hooks/useArchiveSubscription";
 import { useRestoreSubscription } from "../hooks/useRestoreSubscription";
@@ -71,6 +72,7 @@ function SubscriptionRow({
 
 export function SubscriptionsListPage() {
   const { t } = useTranslation("subscriptions");
+  const { t: tValidation } = useTranslation("validation");
   const [status, setStatus] = useState<SubscriptionStatus | "">("");
   const { data: allSubscriptions, isLoading, isError } = useSubscriptions(
     status ? { status } : {},
@@ -129,7 +131,10 @@ export function SubscriptionsListPage() {
           <CardContent>
             {(archiveSubscription.isError || restoreSubscription.isError) && (
               <p className="mb-3 text-sm text-destructive">
-                {((archiveSubscription.error ?? restoreSubscription.error) as Error).message}
+                {translateErrorMessage(
+                  ((archiveSubscription.error ?? restoreSubscription.error) as Error).message,
+                  tValidation,
+                )}
               </p>
             )}
             {isLoading && <p className="text-sm text-muted-foreground">{t("list.loading")}</p>}

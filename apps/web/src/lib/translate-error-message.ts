@@ -37,13 +37,31 @@ const KNOWN_MESSAGES: Record<string, ValidationKey> = {
   "Password too short": "passwordTooShort",
   "Failed to sign in": "genericSignInFailed",
   "Failed to register": "genericRegisterFailed",
+  "A trial subscription cannot be paused": "trialCannotBePaused",
+  "Only paused or cancelled subscriptions can be archived": "onlyPausedOrCancelledCanBeArchived",
 };
+
+/**
+ * The one backend error message that isn't a fixed string — it interpolates
+ * the conflicting subscription's name (`SubscriptionsService.
+ * assertNoDuplicateActiveSubscription`). Matched by pattern (rather than
+ * exact string, like everything else here) so the name can still be
+ * extracted and re-interpolated into the translated message.
+ */
+const DUPLICATE_ACTIVE_SUBSCRIPTION_PATTERN =
+  /^An active or trial subscription named "(.+)" already exists$/;
 
 export function translateErrorMessage(
   message: string | undefined,
   t: TFunction<"validation">,
 ): string | undefined {
   if (!message) return message;
+
+  const duplicateMatch = message.match(DUPLICATE_ACTIVE_SUBSCRIPTION_PATTERN);
+  if (duplicateMatch) {
+    return t("duplicateActiveSubscription", { name: duplicateMatch[1] });
+  }
+
   const key = KNOWN_MESSAGES[message];
   return key ? t(key) : message;
 }

@@ -2,11 +2,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppShell } from "@/components/layout/AppShell";
+import { translateErrorMessage } from "@/lib/translate-error-message";
 import { SubscriptionForm } from "../components/SubscriptionForm";
 import { useCreateSubscription } from "../hooks/useCreateSubscription";
 
 export function SubscriptionNewPage() {
   const { t } = useTranslation("subscriptions");
+  const { t: tValidation } = useTranslation("validation");
   const navigate = useNavigate();
   const createSubscription = useCreateSubscription();
 
@@ -23,7 +25,7 @@ export function SubscriptionNewPage() {
           <CardContent>
             {createSubscription.isError && (
               <p className="mb-3 text-sm text-destructive">
-                {(createSubscription.error as Error).message}
+                {translateErrorMessage((createSubscription.error as Error).message, tValidation)}
               </p>
             )}
             <SubscriptionForm
