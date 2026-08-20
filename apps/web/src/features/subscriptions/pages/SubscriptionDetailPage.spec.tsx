@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
@@ -88,8 +88,7 @@ describe("SubscriptionDetailPage", () => {
   beforeEach(() => {
     navigateMock.mockReset();
     vi.mocked(apiClient.get).mockReset();
-    vi.mocked(apiClient.patch).mockReset();
-    vi.mocked(apiClient.delete).mockReset().mockResolvedValue(undefined);
+    vi.mocked(apiClient.patch).mockReset().mockResolvedValue(undefined);
     vi.mocked(apiClient.download).mockReset().mockResolvedValue(undefined);
   });
 
@@ -139,45 +138,48 @@ describe("SubscriptionDetailPage", () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/subscriptions"));
   });
 
-  it("opens a confirm dialog on delete, only calling the delete endpoint when confirmed", async () => {
+  it("archives a subscription immediately (no confirm dialog) and navigates away on success", async () => {
     const user = userEvent.setup();
     mockApiGet({ subscription: makeSubscription() });
 
     renderDetailPage();
     await screen.findByLabelText(/^name$/i);
 
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    const dialog = screen.getByRole("alertdialog");
+    await user.click(screen.getByRole("button", { name: "Archive" }));
 
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(apiClient.delete).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-
-    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/api/subscriptions/sub-1"));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/api/subscriptions/sub-1", { status: "archived" }),
+    );
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/subscriptions"));
   });
 
-  it("surfaces the delete mutation's error message when the delete fails (e.g. a 409 conflict)", async () => {
+  it("shows a Restore button (not Archive) for an already-archived subscription", async () => {
     const user = userEvent.setup();
-    mockApiGet({ subscription: makeSubscription() });
-    vi.mocked(apiClient.delete).mockRejectedValue(
-      new Error("Cannot delete a subscription with payment history. Delete its payment history first."),
-    );
+    mockApiGet({ subscription: makeSubscription({ status: "archived" }) });
 
     renderDetailPage();
     await screen.findByLabelText(/^name$/i);
 
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    expect(screen.queryByRole("button", { name: "Archive" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Restore" }));
 
-    expect(
-      await screen.findByText(
-        "Cannot delete a subscription with payment history. Delete its payment history first.",
-      ),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/api/subscriptions/sub-1", { status: "active" }),
+    );
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/subscriptions"));
+  });
+
+  it("surfaces the archive mutation's error message when it fails", async () => {
+    const user = userEvent.setup();
+    mockApiGet({ subscription: makeSubscription() });
+    vi.mocked(apiClient.patch).mockRejectedValue(new Error("network down"));
+
+    renderDetailPage();
+    await screen.findByLabelText(/^name$/i);
+
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+
+    expect(await screen.findByText("network down")).toBeInTheDocument();
     expect(navigateMock).not.toHaveBeenCalled();
   });
 

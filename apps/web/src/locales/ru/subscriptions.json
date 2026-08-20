@@ -25,7 +25,8 @@
     "trial": "Пробный период",
     "trialEndsShort": "окончание {{date}}",
     "paused": "Приостановлена",
-    "cancelled": "Отменена"
+    "cancelled": "Отменена",
+    "archived": "В архиве"
   },
   "billingCycle": {
     "weekly": "еженедельно",
@@ -65,8 +66,8 @@
     "columnNextRenewal": "Следующее продление",
     "columnStatus": "Статус",
     "edit": "Изменить",
-    "delete": "Удалить",
-    "deleteConfirmTitle": "Удалить {{name}}?"
+    "archive": "В архив",
+    "restore": "Восстановить"
   },
   "new": {
     "backLink": "Подписки",
@@ -78,13 +79,13 @@
     "loading": "Загрузка...",
     "notFound": "Подписка не найдена.",
     "editHeading": "Редактирование: {{name}}",
-    "delete": "Удалить",
+    "archive": "В архив",
+    "restore": "Восстановить",
     "saveChangesLabel": "Сохранить изменения",
     "paymentHistory": "История платежей",
     "exportCsv": "Экспорт в CSV",
     "exporting": "Экспорт...",
     "exportError": "Не удалось экспортировать историю платежей. Попробуйте ещё раз.",
-    "logPayment": "Записать платёж",
-    "deleteConfirmTitle": "Удалить {{name}}?"
+    "logPayment": "Записать платёж"
   }
 }

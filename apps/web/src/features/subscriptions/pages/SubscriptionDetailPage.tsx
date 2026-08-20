@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AppShell } from "@/components/layout/AppShell";
 import { LogPaymentDialog } from "@/features/payment-history/components/LogPaymentDialog";
 import { PaymentHistoryList } from "@/features/payment-history/components/PaymentHistoryList";
@@ -13,7 +12,8 @@ import { SubscriptionForm } from "../components/SubscriptionForm";
 import { formatSubscriptionStatus } from "../format-status";
 import { useSubscription } from "../hooks/useSubscription";
 import { useUpdateSubscription } from "../hooks/useUpdateSubscription";
-import { useDeleteSubscription } from "../hooks/useDeleteSubscription";
+import { useArchiveSubscription } from "../hooks/useArchiveSubscription";
+import { useRestoreSubscription } from "../hooks/useRestoreSubscription";
 
 export function SubscriptionDetailPage() {
   const { t } = useTranslation("subscriptions");
@@ -21,8 +21,8 @@ export function SubscriptionDetailPage() {
   const navigate = useNavigate();
   const { data: subscription, isLoading, isError } = useSubscription(id);
   const updateSubscription = useUpdateSubscription(id ?? "");
-  const deleteSubscription = useDeleteSubscription();
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const archiveSubscription = useArchiveSubscription();
+  const restoreSubscription = useRestoreSubscription();
   const {
     data: payments,
     isLoading: isPaymentsLoading,
@@ -50,18 +50,38 @@ export function SubscriptionDetailPage() {
                   {formatSubscriptionStatus(subscription, t)}
                 </span>
               </div>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => setConfirmingDelete(true)}
-              >
-                {t("detail.delete")}
-              </Button>
+              {subscription.status === "archived" ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    restoreSubscription.mutate(subscription.id, {
+                      onSuccess: () => navigate("/subscriptions"),
+                    })
+                  }
+                  disabled={restoreSubscription.isPending}
+                >
+                  {t("detail.restore")}
+                </Button>
+              ) : (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() =>
+                    archiveSubscription.mutate(subscription.id, {
+                      onSuccess: () => navigate("/subscriptions"),
+                    })
+                  }
+                  disabled={archiveSubscription.isPending}
+                >
+                  {t("detail.archive")}
+                </Button>
+              )}
             </CardHeader>
             <CardContent>
-              {deleteSubscription.isError && (
+              {(archiveSubscription.isError || restoreSubscription.isError) && (
                 <p className="mb-3 text-sm text-destructive">
-                  {(deleteSubscription.error as Error).message}
+                  {((archiveSubscription.error ?? restoreSubscription.error) as Error).message}
                 </p>
               )}
               {updateSubscription.isError && (
@@ -122,20 +142,6 @@ export function SubscriptionDetailPage() {
           </Card>
         )}
       </div>
-
-      {subscription && (
-        <ConfirmDialog
-          open={confirmingDelete}
-          title={t("detail.deleteConfirmTitle", { name: subscription.name })}
-          onConfirm={() => {
-            deleteSubscription.mutate(subscription.id, {
-              onSuccess: () => navigate("/subscriptions"),
-            });
-            setConfirmingDelete(false);
-          }}
-          onCancel={() => setConfirmingDelete(false)}
-        />
-      )}
 
       {subscription && (
         <LogPaymentDialog

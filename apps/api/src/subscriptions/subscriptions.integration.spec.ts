@@ -6,7 +6,7 @@
  * Nest's DI container) is sufficient coverage without the overhead of full
  * HTTP + Better Auth sessions.
  */
-import { ConflictException, NotFoundException } from "@nestjs/common";
+import { NotFoundException } from "@nestjs/common";
 import type { CreatePaymentInput, CreateSubscriptionInput } from "@paytrack/shared-schemas";
 import { and, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -215,64 +215,56 @@ describe("SubscriptionsService (integration)", () => {
     });
   });
 
-  describe("remove", () => {
-    it("deletes the row, verified absent via a fresh read", async () => {
+  describe("archive/restore", () => {
+    it("archives via the general update path even with existing payment history, unlike the old hard-delete", async () => {
+      // This is the exact scenario hard-delete used to block outright (a
+      // real Postgres FK violation via payment_history's `onDelete:
+      // "restrict"`) — archiving is a pure status update, so it never
+      // touches that constraint and always succeeds regardless of history.
       const userId = await insertTestUser(integration.db);
       const created = await createSubscription(service, userId, makeCreateInput());
-
-      await service.remove(userId, created.id);
-
-      const rows = await integration.db
-        .select()
-        .from(subscriptions)
-        .where(eq(subscriptions.id, created.id));
-      expect(rows).toHaveLength(0);
-    });
-
-    it("throws NotFoundException for a non-owning user", async () => {
-      const owner = await insertTestUser(integration.db);
-      const intruder = await insertTestUser(integration.db);
-      const created = await createSubscription(service, owner, makeCreateInput());
-
-      await expect(service.remove(intruder, created.id)).rejects.toThrow(NotFoundException);
-
-      const rows = await integration.db
-        .select()
-        .from(subscriptions)
-        .where(eq(subscriptions.id, created.id));
-      expect(rows).toHaveLength(1);
-    });
-
-    it("throws ConflictException (real FK violation) when the subscription has payment history, then allows deletion once that history is removed", async () => {
-      const userId = await insertTestUser(integration.db);
-      const created = await createSubscription(service, userId, makeCreateInput());
-      const payment = await paymentHistoryService.create(
-        userId,
-        created.id,
-        makePaymentInput(),
-      );
+      const payment = await paymentHistoryService.create(userId, created.id, makePaymentInput());
       if (!payment) {
         throw new Error("Expected PaymentHistoryService.create() to return the inserted row");
       }
 
-      await expect(service.remove(userId, created.id)).rejects.toThrow(ConflictException);
+      const archived = await service.update(userId, created.id, { status: "archived" });
+      expect(archived.status).toBe("archived");
 
-      const stillThere = await integration.db
+      const [row] = await integration.db
         .select()
         .from(subscriptions)
         .where(eq(subscriptions.id, created.id));
-      expect(stillThere).toHaveLength(1);
+      expect(row?.status).toBe("archived");
 
-      await paymentHistoryService.remove(userId, payment.id);
+      const paymentStillThere = await paymentHistoryService.list(userId, created.id);
+      expect(paymentStillThere).toHaveLength(1);
+    });
 
-      const removed = await service.remove(userId, created.id);
-      expect(removed.id).toBe(created.id);
+    it("restores an archived subscription back to active", async () => {
+      const userId = await insertTestUser(integration.db);
+      const created = await createSubscription(service, userId, makeCreateInput());
+      await service.update(userId, created.id, { status: "archived" });
 
-      const rows = await integration.db
+      const restored = await service.update(userId, created.id, { status: "active" });
+
+      expect(restored.status).toBe("active");
+    });
+
+    it("throws NotFoundException archiving a subscription not owned by the user", async () => {
+      const owner = await insertTestUser(integration.db);
+      const intruder = await insertTestUser(integration.db);
+      const created = await createSubscription(service, owner, makeCreateInput());
+
+      await expect(
+        service.update(intruder, created.id, { status: "archived" }),
+      ).rejects.toThrow(NotFoundException);
+
+      const [row] = await integration.db
         .select()
         .from(subscriptions)
         .where(eq(subscriptions.id, created.id));
-      expect(rows).toHaveLength(0);
+      expect(row?.status).toBe("active");
     });
   });
 });

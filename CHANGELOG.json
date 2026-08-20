@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.37",
+    "date": "2026-08-20",
+    "message": "Archive subscriptions instead of hard-deleting them"
+  },
+  {
     "version": "0.0.36",
     "date": "2026-08-20",
     "message": "Fix Y-axis price labels clipping on the spend-over-time chart"

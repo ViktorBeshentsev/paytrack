@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { CreateSubscriptionInput, UpdateSubscriptionInput } from "@paytrack/shared-schemas";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DrizzleDb } from "../db/drizzle.module";
@@ -195,76 +195,28 @@ describe("SubscriptionsService", () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it("deletes a subscription owned by the current user", async () => {
-    const deleted = makeRow();
-    db.delete.mockReturnValue(chainable([deleted]));
+  it("archives a subscription via the general update path, even one with payment history", async () => {
+    // Archiving replaced hard-delete entirely — it's just a status update,
+    // so unlike the old remove()/DELETE, it never touches (or is blocked
+    // by) payment_history's `onDelete: "restrict"` FK.
+    db.select.mockReturnValue(chainable([makeRow({ status: "active" })]));
+    const archived = makeRow({ status: "archived" });
+    db.update.mockReturnValue(chainable([archived]));
 
-    const result = await service.remove(USER_ID, SUB_ID);
+    const result = await service.update(USER_ID, SUB_ID, { status: "archived" });
 
-    expect(db.delete).toHaveBeenCalledTimes(1);
-    expect(result).toEqual(deleted);
+    expect(db.update).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(archived);
   });
 
-  it("throws NotFoundException deleting a subscription not owned by the user", async () => {
-    db.delete.mockReturnValue(chainable([]));
+  it("restores an archived subscription back to active via the same update path", async () => {
+    db.select.mockReturnValue(chainable([makeRow({ status: "archived" })]));
+    const restored = makeRow({ status: "active" });
+    db.update.mockReturnValue(chainable([restored]));
 
-    await expect(service.remove(OTHER_USER_ID, SUB_ID)).rejects.toThrow(NotFoundException);
-  });
+    const result = await service.update(USER_ID, SUB_ID, { status: "active" });
 
-  it("throws ConflictException deleting a subscription that still has payment history", async () => {
-    // `payment_history.subscription_id` has `onDelete: "restrict"`, so
-    // Postgres rejects the DELETE with a foreign-key-violation (`23503`)
-    // once any payment-history rows reference this subscription.
-    // node-postgres surfaces this as a plain `.code` property on the thrown
-    // error, not a typed exception class.
-    const fkViolation = Object.assign(new Error("update or delete on table violates foreign key"), {
-      code: "23503",
-    });
-    db.delete.mockReturnValue({
-      where: function () {
-        return this;
-      },
-      returning: () => Promise.reject(fkViolation),
-    });
-
-    await expect(service.remove(USER_ID, SUB_ID)).rejects.toThrow(ConflictException);
-    await expect(service.remove(USER_ID, SUB_ID)).rejects.toThrow(
-      "Cannot delete a subscription with payment history. Delete its payment history first.",
-    );
-  });
-
-  it("throws ConflictException when Drizzle wraps the FK-violation in a DrizzleQueryError (real-world shape)", async () => {
-    // Drizzle's node-postgres driver wraps the raw `pg` error in its own
-    // `DrizzleQueryError`, putting the original error (with `.code`) on
-    // `.cause` rather than directly on the thrown error — verified against
-    // a real Postgres FK violation, not just documentation.
-    const pgError = Object.assign(
-      new Error('update or delete on table "subscriptions" violates foreign key constraint'),
-      { code: "23503" },
-    );
-    const drizzleQueryError = Object.assign(new Error("Failed query: delete from ..."), {
-      cause: pgError,
-    });
-    db.delete.mockReturnValue({
-      where: function () {
-        return this;
-      },
-      returning: () => Promise.reject(drizzleQueryError),
-    });
-
-    await expect(service.remove(USER_ID, SUB_ID)).rejects.toThrow(ConflictException);
-  });
-
-  it("re-throws an unrelated database error from delete() unchanged", async () => {
-    const otherError = new Error("connection reset");
-    db.delete.mockReturnValue({
-      where: function () {
-        return this;
-      },
-      returning: () => Promise.reject(otherError),
-    });
-
-    await expect(service.remove(USER_ID, SUB_ID)).rejects.toThrow(otherError);
+    expect(result).toEqual(restored);
   });
 
   describe("trial status transitions", () => {

@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import {
   BILLING_CYCLES,
   CURRENCIES,
+  EDITABLE_SUBSCRIPTION_STATUSES,
   SUBSCRIPTION_CATEGORIES,
-  SUBSCRIPTION_STATUSES,
   createSubscriptionSchema,
   updateSubscriptionSchema,
   type CreateSubscriptionInput,
@@ -336,7 +336,7 @@ export function SubscriptionForm({
             {t("form.statusLabel")}
           </label>
           <Select id="status" {...register("status")}>
-            {SUBSCRIPTION_STATUSES.map((statusOption) => (
+            {EDITABLE_SUBSCRIPTION_STATUSES.map((statusOption) => (
               <option key={statusOption} value={statusOption}>
                 {t(STATUS_LABEL_KEY[statusOption])}
               </option>

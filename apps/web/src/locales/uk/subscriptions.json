@@ -25,7 +25,8 @@
     "trial": "Пробний період",
     "trialEndsShort": "закінчення {{date}}",
     "paused": "Призупинена",
-    "cancelled": "Скасована"
+    "cancelled": "Скасована",
+    "archived": "В архіві"
   },
   "billingCycle": {
     "weekly": "щотижня",
@@ -65,8 +66,8 @@
     "columnNextRenewal": "Наступне продовження",
     "columnStatus": "Статус",
     "edit": "Редагувати",
-    "delete": "Видалити",
-    "deleteConfirmTitle": "Видалити {{name}}?"
+    "archive": "Архівувати",
+    "restore": "Відновити"
   },
   "new": {
     "backLink": "Підписки",
@@ -78,13 +79,13 @@
     "loading": "Завантаження...",
     "notFound": "Підписку не знайдено.",
     "editHeading": "Редагування: {{name}}",
-    "delete": "Видалити",
+    "archive": "Архівувати",
+    "restore": "Відновити",
     "saveChangesLabel": "Зберегти зміни",
     "paymentHistory": "Історія платежів",
     "exportCsv": "Експорт у CSV",
     "exporting": "Експортування...",
     "exportError": "Не вдалося експортувати історію платежів. Спробуйте ще раз.",
-    "logPayment": "Записати платіж",
-    "deleteConfirmTitle": "Видалити {{name}}?"
+    "logPayment": "Записати платіж"
   }
 }

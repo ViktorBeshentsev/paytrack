@@ -11,9 +11,26 @@ export const BILLING_CYCLES = [
 export const billingCycleSchema = z.enum(BILLING_CYCLES);
 export type BillingCycle = z.infer<typeof billingCycleSchema>;
 
-export const SUBSCRIPTION_STATUSES = ["active", "cancelled", "paused", "trial"] as const;
+export const SUBSCRIPTION_STATUSES = [
+  "active",
+  "cancelled",
+  "paused",
+  "trial",
+  "archived",
+] as const;
 export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
 export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>;
+
+/**
+ * Statuses a user can pick manually from the edit form's status field.
+ * `archived` is deliberately excluded — it's only ever reached via the
+ * dedicated Archive action (subscriptions list/detail pages), never a
+ * manual dropdown choice, so it doesn't belong alongside active/trial/
+ * paused/cancelled there.
+ */
+export const EDITABLE_SUBSCRIPTION_STATUSES = SUBSCRIPTION_STATUSES.filter(
+  (status) => status !== "archived",
+);
 
 /**
  * Fixed category list — built from what's already in real use plus common

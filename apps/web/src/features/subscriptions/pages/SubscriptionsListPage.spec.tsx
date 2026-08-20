@@ -50,7 +50,7 @@ function mockApiGet(subscriptions: Subscription[] | "loading" | "error") {
 describe("SubscriptionsListPage", () => {
   beforeEach(() => {
     vi.mocked(apiClient.get).mockReset();
-    vi.mocked(apiClient.delete).mockReset().mockResolvedValue(undefined);
+    vi.mocked(apiClient.patch).mockReset().mockResolvedValue(undefined);
     vi.mocked(apiClient.download).mockReset().mockResolvedValue(undefined);
   });
 
@@ -135,53 +135,56 @@ describe("SubscriptionsListPage", () => {
     );
   });
 
-  it("opens a confirm dialog on delete, only calling the delete endpoint when confirmed", async () => {
+  it("archives a subscription immediately (no confirm dialog, since it's reversible via restore)", async () => {
     const user = userEvent.setup();
     mockApiGet([makeSubscription({ id: "sub-1", name: "Netflix" })]);
 
     renderWithRouter(<SubscriptionsListPage />);
     await screen.findByText("Netflix");
 
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    const dialog = screen.getByRole("alertdialog");
-    expect(dialog).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Archive" }));
 
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(apiClient.delete).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-
-    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/api/subscriptions/sub-1"));
-  });
-
-  it("surfaces the delete mutation's error message when the delete fails (e.g. a 409 conflict)", async () => {
-    const user = userEvent.setup();
-    mockApiGet([makeSubscription({ id: "sub-1", name: "Netflix" })]);
-    vi.mocked(apiClient.delete).mockRejectedValue(
-      new Error("Cannot delete a subscription with payment history. Delete its payment history first."),
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/api/subscriptions/sub-1", { status: "archived" }),
     );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("shows a Restore button (not Archive) for an already-archived subscription, and restores it to active", async () => {
+    const user = userEvent.setup();
+    mockApiGet([makeSubscription({ id: "sub-1", name: "Netflix", status: "archived" })]);
 
     renderWithRouter(<SubscriptionsListPage />);
     await screen.findByText("Netflix");
 
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    expect(screen.queryByRole("button", { name: "Archive" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Restore" }));
 
-    expect(
-      await screen.findByText(
-        "Cannot delete a subscription with payment history. Delete its payment history first.",
-      ),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/api/subscriptions/sub-1", { status: "active" }),
+    );
   });
 
-  it("renders a success-variant status badge for active/trial and a neutral one for paused/cancelled", async () => {
+  it("surfaces the archive mutation's error message when it fails", async () => {
+    const user = userEvent.setup();
+    mockApiGet([makeSubscription({ id: "sub-1", name: "Netflix" })]);
+    vi.mocked(apiClient.patch).mockRejectedValue(new Error("network down"));
+
+    renderWithRouter(<SubscriptionsListPage />);
+    await screen.findByText("Netflix");
+
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+
+    expect(await screen.findByText("network down")).toBeInTheDocument();
+  });
+
+  it("renders a success-variant status badge for active/trial and a neutral one for paused/cancelled/archived", async () => {
     mockApiGet([
       makeSubscription({ id: "sub-1", name: "Netflix", status: "active" }),
       makeSubscription({ id: "sub-2", name: "Notion", status: "trial", trialEndDate: "2026-09-10" }),
       makeSubscription({ id: "sub-3", name: "Spotify", status: "paused" }),
       makeSubscription({ id: "sub-4", name: "Hulu", status: "cancelled" }),
+      makeSubscription({ id: "sub-5", name: "Disney+", status: "archived" }),
     ]);
 
     renderWithRouter(<SubscriptionsListPage />);
@@ -192,6 +195,7 @@ describe("SubscriptionsListPage", () => {
     expect(table.getByText(/Trial · ends/)).toHaveClass("bg-success/10", "text-success");
     expect(table.getByText("Paused")).toHaveClass("border", "text-foreground");
     expect(table.getByText("Cancelled")).toHaveClass("border", "text-foreground");
+    expect(table.getByText("Archived")).toHaveClass("border", "text-foreground");
   });
 
   it("exports subscriptions as CSV, disabling the button while the download is in flight", async () => {

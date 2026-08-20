@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Header,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from "@nestjs/common";
+import { Body, Controller, Get, Header, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { AuthUser } from "../auth/session-auth.guard";
 import { CurrentUser } from "../auth/current-user.decorator";
@@ -56,10 +46,5 @@ export class SubscriptionsController {
     @Body() body: UpdateSubscriptionDto,
   ) {
     return this.subscriptionsService.update(user!.id, id, body);
-  }
-
-  @Delete(":id")
-  remove(@CurrentUser() user: AuthUser, @Param("id") id: string) {
-    return this.subscriptionsService.remove(user!.id, id);
   }
 }

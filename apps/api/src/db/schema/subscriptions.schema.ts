@@ -26,6 +26,7 @@ export const subscriptionStatusEnum = pgEnum("subscription_status", [
   "cancelled",
   "paused",
   "trial",
+  "archived",
 ]);
 
 export const subscriptions = pgTable(

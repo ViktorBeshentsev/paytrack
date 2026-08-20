@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type {
   CreateSubscriptionInput,
   ListSubscriptionsQuery,
@@ -24,30 +18,6 @@ import { subscriptions } from "../db/schema";
  */
 function todayUtcIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
-}
-
-/**
- * Postgres's `foreign_key_violation` error code. `node-postgres` surfaces
- * this as a plain `.code` string property on the thrown error (not a typed
- * exception class). Drizzle additionally wraps the driver error in its own
- * `DrizzleQueryError`, with the original `pg` error (and its `.code`)
- * available on `.cause` — so check both the error itself and its `.cause`
- * structurally, rather than importing driver/ORM-specific error types.
- */
-const POSTGRES_FOREIGN_KEY_VIOLATION = "23503";
-
-function pgErrorCode(error: unknown): unknown {
-  return typeof error === "object" && error !== null
-    ? (error as { code?: unknown }).code
-    : undefined;
-}
-
-function isForeignKeyViolation(error: unknown): boolean {
-  if (pgErrorCode(error) === POSTGRES_FOREIGN_KEY_VIOLATION) {
-    return true;
-  }
-  const cause = typeof error === "object" && error !== null ? (error as { cause?: unknown }).cause : undefined;
-  return pgErrorCode(cause) === POSTGRES_FOREIGN_KEY_VIOLATION;
 }
 
 /**
@@ -195,33 +165,5 @@ export class SubscriptionsService {
     }
 
     return updated;
-  }
-
-  async remove(userId: string, id: string) {
-    let deleted;
-    try {
-      [deleted] = await this.db
-        .delete(subscriptions)
-        .where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)))
-        .returning();
-    } catch (error) {
-      // `payment_history.subscription_id` now has `onDelete: "restrict"`
-      // (see `.claude/rules/domain.md` — historical payment records must
-      // remain immutable, so deleting a subscription must never silently
-      // cascade into wiping its payment history). Surface that as a clear
-      // 409 rather than an opaque 500.
-      if (isForeignKeyViolation(error)) {
-        throw new ConflictException(
-          "Cannot delete a subscription with payment history. Delete its payment history first.",
-        );
-      }
-      throw error;
-    }
-
-    if (!deleted) {
-      throw new NotFoundException("Subscription not found");
-    }
-
-    return deleted;
   }
 }

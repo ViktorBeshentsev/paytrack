@@ -5,20 +5,19 @@ import type { SubscriptionStatus } from "@paytrack/shared-schemas";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/select";
 import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { useSubscriptions } from "../hooks/useSubscriptions";
-import { useDeleteSubscription } from "../hooks/useDeleteSubscription";
+import { useArchiveSubscription } from "../hooks/useArchiveSubscription";
+import { useRestoreSubscription } from "../hooks/useRestoreSubscription";
 import { useExportSubscriptions } from "../hooks/useExportSubscriptions";
 import {
   BILLING_CYCLE_LABEL_KEY,
   formatSubscriptionStatus,
   subscriptionStatusBadgeVariant,
 } from "../format-status";
-import type { Subscription } from "../types";
 
 export function SubscriptionsListPage() {
   const { t } = useTranslation("subscriptions");
@@ -26,8 +25,8 @@ export function SubscriptionsListPage() {
   const { data: subscriptions, isLoading, isError } = useSubscriptions(
     status ? { status } : {},
   );
-  const deleteSubscription = useDeleteSubscription();
-  const [pendingDelete, setPendingDelete] = useState<Subscription | null>(null);
+  const archiveSubscription = useArchiveSubscription();
+  const restoreSubscription = useRestoreSubscription();
   const exportSubscriptions = useExportSubscriptions();
 
   return (
@@ -66,12 +65,13 @@ export function SubscriptionsListPage() {
               <option value="trial">{t("status.trial")}</option>
               <option value="paused">{t("status.paused")}</option>
               <option value="cancelled">{t("status.cancelled")}</option>
+              <option value="archived">{t("status.archived")}</option>
             </Select>
           </CardHeader>
           <CardContent>
-            {deleteSubscription.isError && (
+            {(archiveSubscription.isError || restoreSubscription.isError) && (
               <p className="mb-3 text-sm text-destructive">
-                {(deleteSubscription.error as Error).message}
+                {((archiveSubscription.error ?? restoreSubscription.error) as Error).message}
               </p>
             )}
             {isLoading && <p className="text-sm text-muted-foreground">{t("list.loading")}</p>}
@@ -129,13 +129,25 @@ export function SubscriptionsListPage() {
                             >
                               {t("list.edit")}
                             </Link>
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => setPendingDelete(subscription)}
-                            >
-                              {t("list.delete")}
-                            </Button>
+                            {subscription.status === "archived" ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => restoreSubscription.mutate(subscription.id)}
+                                disabled={restoreSubscription.isPending}
+                              >
+                                {t("list.restore")}
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => archiveSubscription.mutate(subscription.id)}
+                                disabled={archiveSubscription.isPending}
+                              >
+                                {t("list.archive")}
+                              </Button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -147,17 +159,6 @@ export function SubscriptionsListPage() {
           </CardContent>
         </Card>
       </div>
-
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        title={t("list.deleteConfirmTitle", { name: pendingDelete?.name })}
-        onConfirm={() => {
-          if (!pendingDelete) return;
-          deleteSubscription.mutate(pendingDelete.id);
-          setPendingDelete(null);
-        }}
-        onCancel={() => setPendingDelete(null)}
-      />
     </AppShell>
   );
 }

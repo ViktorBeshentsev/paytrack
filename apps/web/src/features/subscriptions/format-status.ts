@@ -33,6 +33,7 @@ export const STATUS_LABEL_KEY = {
   trial: "status.trial",
   paused: "status.paused",
   cancelled: "status.cancelled",
+  archived: "status.archived",
 } as const satisfies Record<SubscriptionStatus, string>;
 
 export const BILLING_CYCLE_LABEL_KEY = {
@@ -103,6 +104,7 @@ const STATUS_BADGE_VARIANT: Record<SubscriptionStatus, BadgeProps["variant"]> = 
   trial: "success",
   paused: "outline",
   cancelled: "outline",
+  archived: "outline",
 };
 
 /** Badge variant for a subscription's status — see `Badge`'s variants in `ui/badge.tsx`. */

@@ -25,7 +25,8 @@
     "trial": "Trial",
     "trialEndsShort": "ends {{date}}",
     "paused": "Paused",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "archived": "Archived"
   },
   "billingCycle": {
     "weekly": "weekly",
@@ -65,8 +66,8 @@
     "columnNextRenewal": "Next renewal",
     "columnStatus": "Status",
     "edit": "Edit",
-    "delete": "Delete",
-    "deleteConfirmTitle": "Delete {{name}}?"
+    "archive": "Archive",
+    "restore": "Restore"
   },
   "new": {
     "backLink": "Subscriptions",
@@ -78,13 +79,13 @@
     "loading": "Loading...",
     "notFound": "Subscription not found.",
     "editHeading": "Edit {{name}}",
-    "delete": "Delete",
+    "archive": "Archive",
+    "restore": "Restore",
     "saveChangesLabel": "Save changes",
     "paymentHistory": "Payment history",
     "exportCsv": "Export CSV",
     "exporting": "Exporting...",
     "exportError": "Failed to export payment history. Please try again.",
-    "logPayment": "Log a payment",
-    "deleteConfirmTitle": "Delete {{name}}?"
+    "logPayment": "Log a payment"
   }
 }
