@@ -84,6 +84,16 @@ export function SpendOverTimeChart({
     return <p className="text-sm text-muted-foreground">{t("noSpendData")}</p>;
   }
 
+  // Fixed pixel widths assumed a short "$260.00" style; locale-aware
+  // formatting can be considerably longer ("260,00 USD" in ru/uk — the
+  // currency code trails the number instead of a single leading symbol),
+  // which clipped the widest tick's leading digits against a hardcoded
+  // width. Size to the actual longest formatted label instead, same
+  // technique already used for SpendByCategoryChart's category-label axis.
+  const maxValue = Math.max(...data.map((point) => point.totalMonthlySpend));
+  const longestValueLabelLength = formatCurrency(maxValue, currency).length;
+  const yAxisWidth = Math.min(120, Math.max(72, longestValueLabelLength * 7 + 16));
+
   return (
     <ResponsiveContainer width="100%" height={260}>
       <AreaChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
@@ -106,7 +116,7 @@ export function SpendOverTimeChart({
           stroke={axisColor}
           tick={{ fill: mutedText, fontSize: 12 }}
           tickLine={false}
-          width={72}
+          width={yAxisWidth}
         />
         <Tooltip content={<ChartTooltip currency={currency} />} />
         <Area
