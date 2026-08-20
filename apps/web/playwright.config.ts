@@ -42,6 +42,13 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      // "iPhone" presets default to WebKit, which isn't installed in this
+      // environment (and mismatches the project name); use an Android/Chrome
+      // preset so this project actually runs on Chromium like the desktop one.
+      name: "mobile-chrome",
+      use: { ...devices["Pixel 7"] },
+    },
   ],
   webServer: [
     {

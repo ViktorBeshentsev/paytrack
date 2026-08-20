@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.18",
+    "date": "2026-08-20",
+    "message": "Add mobile E2E project and popover unit test"
+  },
+  {
     "version": "0.0.17",
     "date": "2026-08-20",
     "message": "Gate Render deploys on GitHub CI checks passing"
