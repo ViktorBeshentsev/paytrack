@@ -11,7 +11,11 @@
   --input: #cbd5e1;
   --muted: #f1f5f9;
   --muted-foreground: #64748b;
-  --primary: #0f172a;
+  /* Fixed brand blue (matches Logo.tsx / SpendOverTimeChart.tsx's
+     SERIES_COLOR) rather than an inverted foreground/background, so the
+     primary button/badge/indicator reads as an intentional brand accent
+     in both themes instead of flipping to a stark white pill in dark mode. */
+  --primary: #2a78d6;
   --primary-foreground: #ffffff;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
@@ -27,8 +31,8 @@
   --input: #4a4a52;
   --muted: #27272a;
   --muted-foreground: #a1a1aa;
-  --primary: #f8fafc;
-  --primary-foreground: #0f172a;
+  --primary: #3987e5;
+  --primary-foreground: #ffffff;
   --destructive: #e66767;
   --destructive-foreground: #1a1a19;
   --ring: #52525b;
