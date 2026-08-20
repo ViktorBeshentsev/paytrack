@@ -1,7 +1,8 @@
 import { screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
+import i18n from "@/lib/i18n";
 import { renderWithRouter } from "@/test/render-with-router";
 import { ChangelogPage } from "./ChangelogPage";
 
@@ -15,6 +16,23 @@ vi.mock("@/lib/auth-client", () => ({
 }));
 
 describe("ChangelogPage", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("renders a hand-translated entry's message in the active language, falling back to English otherwise", async () => {
+    const translated = __CHANGELOG__.find((entry) => entry.translations?.ru);
+    if (!translated?.translations?.ru) {
+      throw new Error("Expected at least one CHANGELOG.json entry with a ru translation for this test");
+    }
+
+    await i18n.changeLanguage("ru");
+    renderWithRouter(<ChangelogPage />);
+
+    expect(screen.getByText(translated.translations.ru)).toBeInTheDocument();
+    expect(screen.queryByText(translated.message)).not.toBeInTheDocument();
+  });
+
   it("renders each recorded entry's version, date, and message", () => {
     renderWithRouter(<ChangelogPage />);
 

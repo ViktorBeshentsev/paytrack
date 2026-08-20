@@ -17,7 +17,7 @@ export interface ChangelogPageProps {
 }
 
 export function ChangelogPage({ entries = __CHANGELOG__ }: ChangelogPageProps) {
-  const { t } = useTranslation("changelog");
+  const { t, i18n } = useTranslation("changelog");
 
   return (
     <AppShell>
@@ -38,7 +38,9 @@ export function ChangelogPage({ entries = __CHANGELOG__ }: ChangelogPageProps) {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-foreground">{entry.message}</p>
+                  <p className="text-sm text-foreground">
+                    {entry.translations?.[i18n.language as "ru" | "uk"] ?? entry.message}
+                  </p>
                 </CardContent>
               </Card>
             ))}
