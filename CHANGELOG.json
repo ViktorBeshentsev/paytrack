@@ -1,8 +1,17 @@
 [
   {
+    "version": "0.0.49",
+    "date": "2026-08-20",
+    "message": "Add translation for the previous commit's own changelog entry (v0.0.48)"
+  },
+  {
     "version": "0.0.48",
     "date": "2026-08-20",
-    "message": "Backfill ru/uk changelog translations for recent entries"
+    "message": "Backfill ru/uk changelog translations for recent entries",
+    "translations": {
+      "ru": "Добавлены недостающие переводы записей журнала изменений на русский и украинский",
+      "uk": "Додано відсутні переклади записів журналу змін російською та українською"
+    }
   },
   {
     "version": "0.0.47",
