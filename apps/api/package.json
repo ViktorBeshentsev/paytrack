@@ -22,6 +22,7 @@
     "@nestjs/swagger": "^11.4.6",
     "@nestjs/throttler": "^6.5.0",
     "@paytrack/shared-schemas": "workspace:*",
+    "@sentry/nestjs": "^10.70.0",
     "better-auth": "^1.6.29",
     "bullmq": "^6.1.2",
     "class-transformer": "^0.5.1",

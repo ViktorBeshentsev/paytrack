@@ -15,6 +15,10 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().min(1),
   API_PUBLIC_URL: z.string().url(),
   WEB_PUBLIC_URL: z.string().url(),
+  // Optional — enables Sentry error tracking when set to a real DSN. Unset
+  // (or empty) is the default and must remain a no-op: no dev/CI setup
+  // should ever be required to provide this.
+  SENTRY_DSN: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

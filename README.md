@@ -41,7 +41,7 @@ pnpm --filter api dev
 pnpm --filter web dev
 ```
 
-Either way, running `pnpm install` also activates a repo-managed git hook (`.githooks/pre-commit`, wired up via `core.hooksPath`) that auto-bumps the app's version on every commit. The current version is shown in the web app's footer.
+Either way, running `pnpm install` also activates repo-managed git hooks (`.githooks/`, wired up via `core.hooksPath`): `pre-commit` auto-bumps the app's version on every commit, and `commit-msg` records that commit's message as a `CHANGELOG.json` entry — both with zero manual file-editing. The current version (linking to a `/changelog` page listing every recorded update) is shown in the web app's header.
 
 ## Deploy
 
@@ -56,6 +56,7 @@ Either way, running `pnpm install` also activates a repo-managed git hook (`.git
    - `API_PUBLIC_URL` — this service's own `.onrender.com` URL, shown in the dashboard once created (Render appends a random suffix if the plain name is taken).
    - `WEB_PUBLIC_URL` — the `paytrack-web` static site's `.onrender.com` URL, same caveat.
 3. `render.yaml`'s `paytrack-web` service hardcodes `VITE_API_URL` to `paytrack-api`'s current URL (it has to be known at build time, baked into the static bundle) — if `paytrack-api` is ever recreated under a different URL, update that line and redeploy `paytrack-web`.
+4. Optional: set `VITE_SENTRY_DSN` (a build-time env var, like `VITE_API_URL`) on the `paytrack-web` service to enable Sentry error tracking in the frontend. Leaving it unset (the default) disables Sentry entirely — no overhead, no behavior change.
 
 Render's free Postgres expires 30 days after creation (14-day grace period, then deleted) and the free `paytrack-api` service spins down after 15 minutes idle (30-60s cold start on the next request) — fine for a demo, upgrade to a paid Postgres plan for anything you need to persist long-term. The static `paytrack-web` site has no such cold-start (static hosting stays up).
 

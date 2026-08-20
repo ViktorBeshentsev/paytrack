@@ -51,6 +51,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       API_PUBLIC_URL: ${API_PUBLIC_URL}
       WEB_PUBLIC_URL: ${WEB_PUBLIC_URL}
+      SENTRY_DSN: ${SENTRY_DSN:-}
       PORT: 3000
     # No `ports:` here on purpose — dev (docker-compose.override.yml, merged
     # automatically by `docker compose up`) and prod (docker-compose.prod.yml,

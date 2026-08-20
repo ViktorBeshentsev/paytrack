@@ -2,6 +2,8 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_URL: string;
+  /** Optional — Sentry error tracking is only initialized when this is set. */
+  readonly VITE_SENTRY_DSN?: string;
 }
 
 interface ImportMeta {
@@ -10,3 +12,6 @@ interface ImportMeta {
 
 /** Injected at build time from the root package.json's version (vite.config.ts). */
 declare const __APP_VERSION__: string;
+
+/** Injected at build time from CHANGELOG.json (vite.config.ts). */
+declare const __CHANGELOG__: { version: string; date: string; message: string }[];
