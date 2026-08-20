@@ -17,8 +17,8 @@ describe("DashboardController", () => {
     getSummary: ReturnType<typeof vi.fn>;
     getSpendOverTime: ReturnType<typeof vi.fn>;
     getSpendByCategory: ReturnType<typeof vi.fn>;
-    getSpendByBillingCycle: ReturnType<typeof vi.fn>;
     getUpcomingRenewals: ReturnType<typeof vi.fn>;
+    getDuplicateSubscriptions: ReturnType<typeof vi.fn>;
   };
   let controller: DashboardController;
 
@@ -27,8 +27,8 @@ describe("DashboardController", () => {
       getSummary: vi.fn().mockResolvedValue({}),
       getSpendOverTime: vi.fn().mockResolvedValue([]),
       getSpendByCategory: vi.fn().mockResolvedValue([]),
-      getSpendByBillingCycle: vi.fn().mockResolvedValue([]),
       getUpcomingRenewals: vi.fn().mockResolvedValue([]),
+      getDuplicateSubscriptions: vi.fn().mockResolvedValue([]),
     };
     controller = new DashboardController(service as unknown as DashboardService);
   });
@@ -71,16 +71,6 @@ describe("DashboardController", () => {
     expect(service.getSpendByCategory).toHaveBeenCalledWith(USER.id, 9);
   });
 
-  it("defaults spend-by-billing-cycle to 12 months when no query param is given", async () => {
-    await controller.getSpendByBillingCycle(USER, undefined);
-    expect(service.getSpendByBillingCycle).toHaveBeenCalledWith(USER.id, 12);
-  });
-
-  it("parses a valid months value for spend-by-billing-cycle", async () => {
-    await controller.getSpendByBillingCycle(USER, "9");
-    expect(service.getSpendByBillingCycle).toHaveBeenCalledWith(USER.id, 9);
-  });
-
   it("defaults upcoming-renewals to 30 days when no query param is given", async () => {
     await controller.getUpcomingRenewals(USER, undefined);
     expect(service.getUpcomingRenewals).toHaveBeenCalledWith(USER.id, 30);
@@ -94,5 +84,10 @@ describe("DashboardController", () => {
   it("falls back to the default days value for invalid input", async () => {
     await controller.getUpcomingRenewals(USER, "abc");
     expect(service.getUpcomingRenewals).toHaveBeenCalledWith(USER.id, 30);
+  });
+
+  it("scopes duplicate-subscriptions to the current user", async () => {
+    await controller.getDuplicateSubscriptions(USER);
+    expect(service.getDuplicateSubscriptions).toHaveBeenCalledWith(USER.id);
   });
 });

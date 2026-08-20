@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DrizzleDb } from "../db/drizzle.module";
 import { subscriptions } from "../db/schema";
@@ -189,35 +189,6 @@ describe("DashboardService", () => {
     });
   });
 
-  describe("getSpendByBillingCycle", () => {
-    it("groups monthly-equivalent spend by billing cycle, projected over the requested months", async () => {
-      mockUserAndSubscriptions("USD", [
-        makeSubscription({ id: "s1", billingCycle: "monthly", price: "10.00" }),
-        makeSubscription({ id: "s2", billingCycle: "monthly", price: "5.00" }),
-        makeSubscription({ id: "s3", billingCycle: "yearly", price: "120.00" }),
-      ]);
-
-      const result = await service.getSpendByBillingCycle(USER_ID, 6);
-
-      expect(result).toEqual(
-        expect.arrayContaining([
-          { billingCycle: "monthly", totalSpend: 90 },
-          { billingCycle: "yearly", totalSpend: 60 },
-        ]),
-      );
-    });
-
-    it("defaults to a 1-month projection equal to the flat monthly total when months=1", async () => {
-      mockUserAndSubscriptions("USD", [
-        makeSubscription({ id: "s1", billingCycle: "monthly", price: "10.00" }),
-      ]);
-
-      const result = await service.getSpendByBillingCycle(USER_ID, 1);
-
-      expect(result).toEqual([{ billingCycle: "monthly", totalSpend: 10 }]);
-    });
-  });
-
   describe("getSpendOverTime", () => {
     it("projects the current monthly total across the requested number of months", async () => {
       mockUserAndSubscriptions("USD", [makeSubscription({ price: "10.00" })]);
@@ -253,6 +224,105 @@ describe("DashboardService", () => {
       const result = await service.getUpcomingRenewals(USER_ID, 30);
 
       expect(result.map((r) => r.id)).toEqual(["soon", "later"]);
+    });
+  });
+
+  describe("getDuplicateSubscriptions", () => {
+    /**
+     * Unlike `mockUserAndSubscriptions`, this method never calls
+     * `getBaseCurrency`: the first `db.select()` returns the
+     * active/trial candidate subscriptions, the second returns the
+     * `known_services` catalog rows.
+     */
+    function mockCandidatesAndCatalog(subs: unknown[], catalog: unknown[]) {
+      db.select.mockReturnValueOnce(chainable(subs)).mockReturnValueOnce(chainable(catalog));
+    }
+
+    it("groups two subscriptions that match the same known service", async () => {
+      mockCandidatesAndCatalog(
+        [
+          makeSubscription({ id: "sub-1", name: "Netflix", category: "entertainment" }),
+          makeSubscription({ id: "sub-2", name: "netflix", category: "entertainment" }),
+        ],
+        [{ id: "known-1", name: "Netflix", category: "entertainment", domain: null }],
+      );
+
+      const result = await service.getDuplicateSubscriptions(USER_ID);
+
+      expect(result).toHaveLength(1);
+      const [group] = result;
+      expect(group?.knownServiceId).toBe("known-1");
+      expect(group?.subscriptions.map((s) => s.id).sort()).toEqual(["sub-1", "sub-2"]);
+    });
+
+    it("does not group subscriptions that only share a category but differ in name/service", async () => {
+      mockCandidatesAndCatalog(
+        [
+          makeSubscription({ id: "sub-1", name: "Netflix", category: "entertainment" }),
+          makeSubscription({ id: "sub-2", name: "Disney+", category: "entertainment" }),
+        ],
+        [
+          { id: "known-1", name: "Netflix", category: "entertainment", domain: null },
+          { id: "known-2", name: "Disney+", category: "entertainment", domain: null },
+        ],
+      );
+
+      const result = await service.getDuplicateSubscriptions(USER_ID);
+
+      expect(result).toHaveLength(0);
+    });
+
+    it("falls back to normalized name+category grouping when there's no known-service match", async () => {
+      mockCandidatesAndCatalog(
+        [
+          makeSubscription({ id: "sub-1", name: "  Acme Widgets ", category: "other" }),
+          makeSubscription({ id: "sub-2", name: "acme widgets", category: "other" }),
+        ],
+        [],
+      );
+
+      const result = await service.getDuplicateSubscriptions(USER_ID);
+
+      expect(result).toHaveLength(1);
+      const [group] = result;
+      expect(group?.knownServiceId).toBeNull();
+      expect(group?.subscriptions.map((s) => s.id).sort()).toEqual(["sub-1", "sub-2"]);
+    });
+
+    it("does not return a group for a single unmatched subscription", async () => {
+      mockCandidatesAndCatalog(
+        [makeSubscription({ id: "sub-1", name: "Solo Service", category: "other" })],
+        [],
+      );
+
+      const result = await service.getDuplicateSubscriptions(USER_ID);
+
+      expect(result).toHaveLength(0);
+    });
+
+    it("returns no groups when the user has no candidate subscriptions", async () => {
+      db.select.mockReturnValueOnce(chainable([]));
+
+      const result = await service.getDuplicateSubscriptions(USER_ID);
+
+      expect(result).toEqual([]);
+    });
+
+    it("scopes the candidate query to the current user (cross-tenant isolation), so another user's identical subscriptions never form a group here", async () => {
+      const whereCalls: unknown[] = [];
+      // Only this user's single "Netflix" subscription is resolved by the
+      // (mocked) userId-scoped query — another user's matching "Netflix"
+      // row is never part of this result set, so no duplicate group forms.
+      db.select
+        .mockReturnValueOnce(chainable([makeSubscription({ id: "sub-1", userId: USER_ID, name: "Netflix" })], whereCalls))
+        .mockReturnValueOnce(chainable([{ id: "known-1", name: "Netflix", category: "entertainment", domain: null }]));
+
+      const result = await service.getDuplicateSubscriptions(USER_ID);
+
+      expect(whereCalls[0]).toEqual(
+        and(eq(subscriptions.userId, USER_ID), inArray(subscriptions.status, ["active", "trial"])),
+      );
+      expect(result).toHaveLength(0);
     });
   });
 });

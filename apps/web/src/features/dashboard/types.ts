@@ -15,11 +15,6 @@ export interface SpendByCategoryEntry {
   totalSpend: number;
 }
 
-export interface SpendByBillingCycleEntry {
-  billingCycle: "weekly" | "monthly" | "quarterly" | "yearly" | "custom";
-  totalSpend: number;
-}
-
 export interface UpcomingRenewal {
   id: string;
   name: string;
@@ -29,4 +24,19 @@ export interface UpcomingRenewal {
   billingCycle: string;
   nextRenewalDate: string;
   category: string;
+}
+
+export interface DuplicateSubscriptionMember {
+  id: string;
+  name: string;
+  price: number;
+  currency: string;
+  billingCycle: string;
+}
+
+export interface DuplicateSubscriptionGroup {
+  knownServiceId: string | null;
+  label: string;
+  category: string;
+  subscriptions: DuplicateSubscriptionMember[];
 }
