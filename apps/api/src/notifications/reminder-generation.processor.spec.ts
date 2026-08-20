@@ -342,6 +342,10 @@ describe("ReminderGenerationProcessor", () => {
       expect(insertCalls).toHaveLength(1);
       expect(insertCalls[0]).toMatchObject({ subscriptionId: "sub-1", type: "trial_ending" });
       expect((insertCalls[0] as { message: string }).message).toMatch(/ends today/);
+      // metadata is what the frontend actually renders a translated
+      // sentence from (see NotificationsList.tsx) — message is now only an
+      // English fallback for pre-metadata rows.
+      expect((insertCalls[0] as { metadata: unknown }).metadata).toMatchObject({ days: 0 });
     });
 
     it("skips inserting a duplicate trial_ending notification when one already exists for today", async () => {

@@ -116,6 +116,13 @@ describe("BudgetCheckProcessor", () => {
     });
     expect((insertCalls[0] as { message: string }).message).toContain("120.00 USD");
     expect((insertCalls[0] as { message: string }).message).toContain("100.00 USD");
+    // metadata (spend/budget/currency, captured at creation time) is what
+    // the frontend renders a translated sentence from — see NotificationsList.tsx.
+    expect((insertCalls[0] as { metadata: unknown }).metadata).toMatchObject({
+      spend: 120,
+      budget: 100,
+      currency: "USD",
+    });
   });
 
   it("notifies when spend exactly equals the budget (>= boundary)", async () => {

@@ -16,6 +16,7 @@ function makeNotification(overrides: Partial<Notification> = {}): Notification {
     subscriptionId: "sub-1",
     type: "renewal_upcoming",
     message: "Netflix renews soon",
+    metadata: null,
     readAt: null,
     createdAt: new Date().toISOString(),
     ...overrides,

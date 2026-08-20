@@ -7,5 +7,16 @@
   "justNow": "just now",
   "minutesAgo": "{{minutes}}m ago",
   "hoursAgo": "{{hours}}h ago",
-  "daysAgo": "{{days}}d ago"
+  "daysAgo": "{{days}}d ago",
+  "renewalToday": "{{name}} renews today ({{price}})",
+  "renewalUpcoming_one": "{{name}} renews in {{count}} day ({{price}})",
+  "renewalUpcoming_few": "{{name}} renews in {{count}} days ({{price}})",
+  "renewalUpcoming_many": "{{name}} renews in {{count}} days ({{price}})",
+  "renewalUpcoming_other": "{{name}} renews in {{count}} days ({{price}})",
+  "trialEndingToday": "{{name}}'s trial ends today",
+  "trialEnding_one": "{{name}}'s trial ends in {{count}} day",
+  "trialEnding_few": "{{name}}'s trial ends in {{count}} days",
+  "trialEnding_many": "{{name}}'s trial ends in {{count}} days",
+  "trialEnding_other": "{{name}}'s trial ends in {{count}} days",
+  "budgetExceeded": "Your monthly spend of {{spend}} has reached your {{budget}} budget"
 }

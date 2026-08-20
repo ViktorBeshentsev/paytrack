@@ -7,5 +7,16 @@
   "justNow": "щойно",
   "minutesAgo": "{{minutes}} хв тому",
   "hoursAgo": "{{hours}} год тому",
-  "daysAgo": "{{days}} дн тому"
+  "daysAgo": "{{days}} дн тому",
+  "renewalToday": "«{{name}}» продовжується сьогодні ({{price}})",
+  "renewalUpcoming_one": "«{{name}}» продовжується через {{count}} день ({{price}})",
+  "renewalUpcoming_few": "«{{name}}» продовжується через {{count}} дні ({{price}})",
+  "renewalUpcoming_many": "«{{name}}» продовжується через {{count}} днів ({{price}})",
+  "renewalUpcoming_other": "«{{name}}» продовжується через {{count}} дні ({{price}})",
+  "trialEndingToday": "Пробний період «{{name}}» закінчується сьогодні",
+  "trialEnding_one": "Пробний період «{{name}}» закінчується через {{count}} день",
+  "trialEnding_few": "Пробний період «{{name}}» закінчується через {{count}} дні",
+  "trialEnding_many": "Пробний період «{{name}}» закінчується через {{count}} днів",
+  "trialEnding_other": "Пробний період «{{name}}» закінчується через {{count}} дні",
+  "budgetExceeded": "Ваші витрати за місяць ({{spend}}) досягли бюджету {{budget}}"
 }

@@ -16,17 +16,29 @@ const HOURLY_CRON = "0 * * * *"; // top of every hour.
 /** Only generate a reminder when a subscription crosses one of these thresholds. */
 const REMINDER_THRESHOLDS_DAYS = [7, 3, 1, 0] as const;
 
-function messageFor(sub: Subscription, days: number, type: NotificationType = "renewal_upcoming"): string {
+/**
+ * Returns both a plain-English fallback message (for older clients/DB rows
+ * and debugging) and structured `metadata` the frontend renders a
+ * translated sentence from via i18next interpolation — see
+ * `apps/web/src/features/notifications/components/NotificationsList.tsx`.
+ */
+function notificationFor(
+  sub: Subscription,
+  days: number,
+  type: NotificationType = "renewal_upcoming",
+): { message: string; metadata: Record<string, unknown> } {
   if (type === "trial_ending") {
-    if (days === 0) {
-      return `${sub.name}'s trial ends today.`;
-    }
-    return `${sub.name}'s trial ends in ${days} day${days === 1 ? "" : "s"}.`;
+    const message =
+      days === 0
+        ? `${sub.name}'s trial ends today.`
+        : `${sub.name}'s trial ends in ${days} day${days === 1 ? "" : "s"}.`;
+    return { message, metadata: { name: sub.name, days } };
   }
-  if (days === 0) {
-    return `${sub.name} renews today (${sub.price} ${sub.currency}).`;
-  }
-  return `${sub.name} renews in ${days} day${days === 1 ? "" : "s"} (${sub.price} ${sub.currency}).`;
+  const message =
+    days === 0
+      ? `${sub.name} renews today (${sub.price} ${sub.currency}).`
+      : `${sub.name} renews in ${days} day${days === 1 ? "" : "s"} (${sub.price} ${sub.currency}).`;
+  return { message, metadata: { name: sub.name, price: sub.price, currency: sub.currency, days } };
 }
 
 /**
@@ -145,7 +157,7 @@ export class ReminderGenerationProcessor extends WorkerHost implements OnModuleI
           userId: sub.userId,
           subscriptionId: sub.id,
           type,
-          message: messageFor({ ...sub, nextRenewalDate: renewalDate }, days),
+          ...notificationFor({ ...sub, nextRenewalDate: renewalDate }, days),
         });
         created += 1;
         continue;
@@ -183,14 +195,16 @@ export class ReminderGenerationProcessor extends WorkerHost implements OnModuleI
         // threshold, and if so prepare that notification too, so both the
         // status/date change and the notification insert land atomically.
         const postConversionDays = daysUntil(nextRenewalDate, today);
-        let pendingNotification: { type: NotificationType; message: string } | null = null;
+        let pendingNotification:
+          | { type: NotificationType; message: string; metadata: Record<string, unknown> }
+          | null = null;
         if ((REMINDER_THRESHOLDS_DAYS as readonly number[]).includes(postConversionDays)) {
           const type: NotificationType = postConversionDays === 0 ? "renewal_today" : "renewal_upcoming";
           const alreadyNotified = await this.hasNotificationToday(sub.id, type, today);
           if (!alreadyNotified) {
             pendingNotification = {
               type,
-              message: messageFor({ ...sub, nextRenewalDate }, postConversionDays, type),
+              ...notificationFor({ ...sub, nextRenewalDate }, postConversionDays, type),
             };
           }
         }
@@ -207,6 +221,7 @@ export class ReminderGenerationProcessor extends WorkerHost implements OnModuleI
               subscriptionId: sub.id,
               type: pendingNotification.type,
               message: pendingNotification.message,
+              metadata: pendingNotification.metadata,
             });
           }
         });
@@ -231,7 +246,7 @@ export class ReminderGenerationProcessor extends WorkerHost implements OnModuleI
         userId: sub.userId,
         subscriptionId: sub.id,
         type: "trial_ending",
-        message: messageFor(sub, daysLeft, "trial_ending"),
+        ...notificationFor(sub, daysLeft, "trial_ending"),
       });
       created += 1;
     }

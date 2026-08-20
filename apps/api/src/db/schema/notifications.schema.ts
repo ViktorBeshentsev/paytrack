@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth.schema";
 import { subscriptions } from "./subscriptions.schema";
 
@@ -35,7 +35,16 @@ export const notifications = pgTable(
       onDelete: "cascade",
     }),
     type: notificationTypeEnum("type").notNull(),
+    // Kept as an English fallback (and for anywhere the raw text is still
+    // useful, e.g. logs) — the frontend renders from `metadata` (structured,
+    // locale-independent values) via a translated template when present,
+    // falling back to this for older rows created before `metadata` existed.
     message: text("message").notNull(),
+    // Structured, type-specific values the frontend needs to render a
+    // translated sentence (e.g. { name, price, currency, days } for a
+    // renewal) — captured at creation time since spend/budget amounts in
+    // particular are point-in-time, not safely re-derivable later.
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
     readAt: timestamp("read_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },

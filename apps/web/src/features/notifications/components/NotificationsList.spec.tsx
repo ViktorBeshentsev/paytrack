@@ -16,6 +16,7 @@ function makeNotification(overrides: Partial<Notification> = {}): Notification {
     subscriptionId: "sub-1",
     type: "renewal_upcoming",
     message: "Netflix renews soon",
+    metadata: null,
     readAt: null,
     createdAt: new Date().toISOString(),
     ...overrides,
@@ -64,6 +65,31 @@ describe("NotificationsList", () => {
 
     expect(screen.getByText("Netflix renews soon")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /mark all as read/i })).toBeDisabled();
+  });
+
+  it("falls back to the raw English message when metadata is null (rows created before it existed)", () => {
+    renderList({
+      notifications: [makeNotification({ metadata: null, message: "Legacy message" })],
+      isLoading: false,
+    });
+
+    expect(screen.getByText("Legacy message")).toBeInTheDocument();
+  });
+
+  it("renders a translated sentence from metadata instead of the raw message when present", () => {
+    renderList({
+      notifications: [
+        makeNotification({
+          type: "renewal_today",
+          message: "Netflix renews today (15.99 USD).",
+          metadata: { name: "Netflix", price: 15.99, currency: "USD" },
+        }),
+      ],
+      isLoading: false,
+    });
+
+    expect(screen.getByText(/Netflix renews today/)).toBeInTheDocument();
+    expect(screen.queryByText("Netflix renews today (15.99 USD).")).not.toBeInTheDocument();
   });
 
   it("enables 'mark all as read' when at least one notification is unread", () => {

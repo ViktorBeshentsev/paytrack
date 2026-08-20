@@ -4,20 +4,56 @@ import { useTranslation } from "react-i18next";
 import type { NotificationType } from "@paytrack/shared-schemas";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/format";
 import { useMarkAllNotificationsRead } from "../hooks/useMarkAllNotificationsRead";
 import { useMarkNotificationRead } from "../hooks/useMarkNotificationRead";
 import type { Notification } from "../types";
 
-/** Icon per notification type — the message copy itself is backend-authored
- * (see the `NotificationsService`/notification-templates on the API side),
- * so it can't be localized from the frontend; this just gives each type a
- * distinct at-a-glance visual. */
+/** Icon per notification type — purely visual, independent of message text. */
 const NOTIFICATION_ICONS: Record<NotificationType, LucideIcon> = {
   renewal_upcoming: CalendarClock,
   renewal_today: BellRing,
   trial_ending: Hourglass,
   budget_exceeded: Wallet,
 };
+
+/**
+ * Renders a translated sentence from the notification's structured
+ * `metadata` (captured at creation time server-side — see
+ * `apps/api/src/notifications/{reminder-generation,budget-check}.processor.ts`)
+ * instead of the backend's English `message`, which can't be localized
+ * since it's a pre-rendered string. Falls back to `message` for rows
+ * created before `metadata` existed (always null for those).
+ */
+function translateNotification(notification: Notification, t: TFunction<"notifications">): string {
+  const meta = notification.metadata;
+  if (!meta) return notification.message;
+
+  switch (notification.type) {
+    case "renewal_today":
+      return t("renewalToday", {
+        name: String(meta.name),
+        price: formatCurrency(Number(meta.price), String(meta.currency)),
+      });
+    case "renewal_upcoming":
+      return t("renewalUpcoming", {
+        name: String(meta.name),
+        count: Number(meta.days),
+        price: formatCurrency(Number(meta.price), String(meta.currency)),
+      });
+    case "trial_ending":
+      return Number(meta.days) === 0
+        ? t("trialEndingToday", { name: String(meta.name) })
+        : t("trialEnding", { name: String(meta.name), count: Number(meta.days) });
+    case "budget_exceeded":
+      return t("budgetExceeded", {
+        spend: formatCurrency(Number(meta.spend), String(meta.currency)),
+        budget: formatCurrency(Number(meta.budget), String(meta.currency)),
+      });
+    default:
+      return notification.message;
+  }
+}
 
 function formatRelativeTime(iso: string, t: TFunction<"notifications">): string {
   const date = new Date(iso);
@@ -84,7 +120,7 @@ export function NotificationsList({ notifications, isLoading, isError }: Notific
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                 )}
                 <span className={notification.readAt ? "text-muted-foreground" : "text-foreground"}>
-                  {notification.message}
+                  {translateNotification(notification, t)}
                 </span>
               </span>
               <span className="pl-6 text-xs text-muted-foreground">

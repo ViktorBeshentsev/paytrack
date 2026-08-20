@@ -93,6 +93,11 @@ export class BudgetCheckProcessor extends WorkerHost implements OnModuleInit {
         subscriptionId: null,
         type: "budget_exceeded",
         message: `Your monthly spend of ${formatMoney(summary.totalMonthlySpend, summary.baseCurrency)} has reached your ${formatMoney(budget, summary.baseCurrency)} budget.`,
+        // Captured at creation time, not re-derived later — spend/budget
+        // are point-in-time values that can drift from what triggered this
+        // notification (see NotificationsList.tsx, which renders a
+        // translated sentence from these instead of the English `message`).
+        metadata: { spend: summary.totalMonthlySpend, budget, currency: summary.baseCurrency },
       });
       created += 1;
     }
