@@ -1,0 +1,90 @@
+{
+  "form": {
+    "popularServices": "Популярні сервіси",
+    "showMore": "Показати більше",
+    "showLess": "Показати менше",
+    "nameLabel": "Назва",
+    "namePlaceholder": "Netflix",
+    "noMatchesFor": "Нічого не знайдено за запитом «{{name}}»",
+    "addAsNewService": "Додати як новий сервіс",
+    "priceLabel": "Ціна",
+    "currencyLabel": "Валюта",
+    "billingCycleLabel": "Періодичність оплати",
+    "intervalDaysLabel": "Інтервал (днів)",
+    "categoryLabel": "Категорія",
+    "statusLabel": "Статус",
+    "trialEndsLabel": "Закінчення пробного періоду",
+    "nextRenewalDateLabel": "Дата наступного продовження",
+    "notesLabel": "Нотатки",
+    "cancel": "Скасувати",
+    "saving": "Збереження...",
+    "save": "Зберегти"
+  },
+  "status": {
+    "active": "Активна",
+    "trial": "Пробний період",
+    "trialEndsShort": "закінчення {{date}}",
+    "paused": "Призупинена",
+    "cancelled": "Скасована"
+  },
+  "billingCycle": {
+    "weekly": "щотижня",
+    "monthly": "щомісяця",
+    "quarterly": "щокварталу",
+    "yearly": "щороку",
+    "custom": "довільно"
+  },
+  "category": {
+    "entertainment": "Розваги",
+    "software": "Програмне забезпечення",
+    "utilities": "Комунальні послуги",
+    "fitness": "Фітнес",
+    "finance": "Фінанси",
+    "food": "Їжа",
+    "shopping": "Покупки",
+    "education": "Освіта",
+    "productivity": "Продуктивність",
+    "other": "Інше"
+  },
+  "list": {
+    "heading": "Підписки",
+    "exportCsv": "Експорт у CSV",
+    "exporting": "Експортування...",
+    "exportError": "Не вдалося експортувати підписки. Спробуйте ще раз.",
+    "newSubscription": "Нова підписка",
+    "allSubscriptions": "Усі підписки",
+    "filterByStatus": "Фільтр за статусом",
+    "allStatuses": "Усі статуси",
+    "loading": "Завантаження...",
+    "loadError": "Не вдалося завантажити підписки.",
+    "emptyState": "Підписок поки немає.",
+    "addFirstOne": "Додати першу",
+    "columnName": "Назва",
+    "columnPrice": "Ціна",
+    "columnCycle": "Періодичність",
+    "columnNextRenewal": "Наступне продовження",
+    "columnStatus": "Статус",
+    "edit": "Редагувати",
+    "delete": "Видалити",
+    "deleteConfirmTitle": "Видалити {{name}}?"
+  },
+  "new": {
+    "backLink": "Підписки",
+    "heading": "Нова підписка",
+    "submitLabel": "Створити"
+  },
+  "detail": {
+    "backLink": "Підписки",
+    "loading": "Завантаження...",
+    "notFound": "Підписку не знайдено.",
+    "editHeading": "Редагування: {{name}}",
+    "delete": "Видалити",
+    "saveChangesLabel": "Зберегти зміни",
+    "paymentHistory": "Історія платежів",
+    "exportCsv": "Експорт у CSV",
+    "exporting": "Експортування...",
+    "exportError": "Не вдалося експортувати історію платежів. Спробуйте ще раз.",
+    "logPayment": "Записати платіж",
+    "deleteConfirmTitle": "Видалити {{name}}?"
+  }
+}

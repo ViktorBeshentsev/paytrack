@@ -1,18 +1,60 @@
-import type { SubscriptionStatus } from "@paytrack/shared-schemas";
+import type { TFunction } from "i18next";
+import type {
+  BillingCycle,
+  SubscriptionCategory,
+  SubscriptionStatus,
+} from "@paytrack/shared-schemas";
 import type { BadgeProps } from "@/components/ui/badge";
+import i18n from "@/lib/i18n";
 import type { Subscription } from "./types";
 
-/** Matches `UpcomingRenewalsTable.tsx`'s date-formatting convention. */
+/**
+ * Matches `UpcomingRenewalsTable.tsx`'s date-formatting convention (short:
+ * no year) — intentionally distinct from the shared `formatDate` in
+ * `lib/format.ts` (which always includes the year), so it isn't a candidate
+ * for that dedupe. Passing `i18n.language` (rather than `undefined`) keeps it
+ * locale-aware, matching the rest of the app's date formatting.
+ */
 function formatShortDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(i18n.language, {
     month: "short",
     day: "numeric",
   });
 }
 
-function capitalize(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
+/**
+ * Enum-value-to-`t()`-key lookups for the `subscriptions` namespace, shared
+ * by `SubscriptionForm.tsx` (option labels) and `SubscriptionsListPage.tsx`
+ * (the "Cycle" column and status badge) so both stay in sync with a single
+ * source of truth.
+ */
+export const STATUS_LABEL_KEY = {
+  active: "status.active",
+  trial: "status.trial",
+  paused: "status.paused",
+  cancelled: "status.cancelled",
+} as const satisfies Record<SubscriptionStatus, string>;
+
+export const BILLING_CYCLE_LABEL_KEY = {
+  weekly: "billingCycle.weekly",
+  monthly: "billingCycle.monthly",
+  quarterly: "billingCycle.quarterly",
+  yearly: "billingCycle.yearly",
+  custom: "billingCycle.custom",
+} as const satisfies Record<BillingCycle, string>;
+
+export const CATEGORY_LABEL_KEY = {
+  entertainment: "category.entertainment",
+  software: "category.software",
+  utilities: "category.utilities",
+  fitness: "category.fitness",
+  finance: "category.finance",
+  food: "category.food",
+  shopping: "category.shopping",
+  education: "category.education",
+  productivity: "category.productivity",
+  other: "category.other",
+} as const satisfies Record<SubscriptionCategory, string>;
 
 /**
  * Human-readable status label for a subscription row/detail view. For
@@ -21,13 +63,16 @@ function capitalize(value: string): string {
  */
 export function formatSubscriptionStatus(
   subscription: Pick<Subscription, "status" | "trialEndDate">,
+  t: TFunction<"subscriptions">,
 ): string {
   if (subscription.status === "trial") {
     return subscription.trialEndDate
-      ? `Trial · ends ${formatShortDate(subscription.trialEndDate)}`
-      : "Trial";
+      ? `${t("status.trial")} · ${t("status.trialEndsShort", {
+          date: formatShortDate(subscription.trialEndDate),
+        })}`
+      : t("status.trial");
   }
-  return capitalize(subscription.status);
+  return t(STATUS_LABEL_KEY[subscription.status]);
 }
 
 const STATUS_BADGE_VARIANT: Record<SubscriptionStatus, BadgeProps["variant"]> = {

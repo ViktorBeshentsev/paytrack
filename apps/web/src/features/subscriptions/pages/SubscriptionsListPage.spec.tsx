@@ -125,7 +125,7 @@ describe("SubscriptionsListPage", () => {
     renderWithRouter(<SubscriptionsListPage />);
     await screen.findByText("Netflix");
 
-    await user.selectOptions(screen.getByRole("combobox"), "cancelled");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Filter by status" }), "cancelled");
 
     await waitFor(() =>
       expect(apiClient.get).toHaveBeenCalledWith("/api/subscriptions", {

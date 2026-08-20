@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -15,6 +16,7 @@ import { useUpdateSubscription } from "../hooks/useUpdateSubscription";
 import { useDeleteSubscription } from "../hooks/useDeleteSubscription";
 
 export function SubscriptionDetailPage() {
+  const { t } = useTranslation("subscriptions");
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: subscription, isLoading, isError } = useSubscription(id);
@@ -33,19 +35,19 @@ export function SubscriptionDetailPage() {
     <AppShell>
       <div className="flex max-w-xl flex-col gap-6">
         <Link to="/subscriptions" className="text-sm text-muted-foreground underline">
-          &larr; Subscriptions
+          &larr; {t("detail.backLink")}
         </Link>
 
-        {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
-        {isError && <p className="text-sm text-destructive">Subscription not found.</p>}
+        {isLoading && <p className="text-sm text-muted-foreground">{t("detail.loading")}</p>}
+        {isError && <p className="text-sm text-destructive">{t("detail.notFound")}</p>}
 
         {subscription && (
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <div className="flex flex-col gap-1">
-                <CardTitle>Edit {subscription.name}</CardTitle>
+                <CardTitle>{t("detail.editHeading", { name: subscription.name })}</CardTitle>
                 <span className="text-sm text-muted-foreground">
-                  {formatSubscriptionStatus(subscription)}
+                  {formatSubscriptionStatus(subscription, t)}
                 </span>
               </div>
               <Button
@@ -53,7 +55,7 @@ export function SubscriptionDetailPage() {
                 size="sm"
                 onClick={() => setConfirmingDelete(true)}
               >
-                Delete
+                {t("detail.delete")}
               </Button>
             </CardHeader>
             <CardContent>
@@ -71,7 +73,7 @@ export function SubscriptionDetailPage() {
                 mode="edit"
                 defaultValues={subscription}
                 submitting={updateSubscription.isPending}
-                submitLabel="Save changes"
+                submitLabel={t("detail.saveChangesLabel")}
                 onCancel={() => navigate("/subscriptions")}
                 onSubmit={(values) => {
                   // `mutate` (not `mutateAsync`) so a rejected request doesn't
@@ -91,7 +93,7 @@ export function SubscriptionDetailPage() {
         {subscription && (
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Payment history</CardTitle>
+              <CardTitle>{t("detail.paymentHistory")}</CardTitle>
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
@@ -99,18 +101,16 @@ export function SubscriptionDetailPage() {
                   onClick={() => exportPaymentHistory.mutate()}
                   disabled={exportPaymentHistory.isPending}
                 >
-                  {exportPaymentHistory.isPending ? "Exporting..." : "Export CSV"}
+                  {exportPaymentHistory.isPending ? t("detail.exporting") : t("detail.exportCsv")}
                 </Button>
                 <Button size="sm" onClick={() => setLoggingPayment(true)}>
-                  Log a payment
+                  {t("detail.logPayment")}
                 </Button>
               </div>
             </CardHeader>
             <CardContent>
               {exportPaymentHistory.isError && (
-                <p className="mb-3 text-sm text-destructive">
-                  Failed to export payment history. Please try again.
-                </p>
+                <p className="mb-3 text-sm text-destructive">{t("detail.exportError")}</p>
               )}
               <PaymentHistoryList
                 subscriptionId={subscription.id}
@@ -126,7 +126,7 @@ export function SubscriptionDetailPage() {
       {subscription && (
         <ConfirmDialog
           open={confirmingDelete}
-          title={`Delete ${subscription.name}?`}
+          title={t("detail.deleteConfirmTitle", { name: subscription.name })}
           onConfirm={() => {
             deleteSubscription.mutate(subscription.id, {
               onSuccess: () => navigate("/subscriptions"),

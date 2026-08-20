@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import type { SubscriptionStatus } from "@paytrack/shared-schemas";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -8,18 +9,19 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/select";
 import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { useSubscriptions } from "../hooks/useSubscriptions";
 import { useDeleteSubscription } from "../hooks/useDeleteSubscription";
 import { useExportSubscriptions } from "../hooks/useExportSubscriptions";
-import { formatSubscriptionStatus, subscriptionStatusBadgeVariant } from "../format-status";
+import {
+  BILLING_CYCLE_LABEL_KEY,
+  formatSubscriptionStatus,
+  subscriptionStatusBadgeVariant,
+} from "../format-status";
 import type { Subscription } from "../types";
 
-function formatPrice(price: string, currency: string) {
-  const value = Number(price);
-  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
-}
-
 export function SubscriptionsListPage() {
+  const { t } = useTranslation("subscriptions");
   const [status, setStatus] = useState<SubscriptionStatus | "">("");
   const { data: subscriptions, isLoading, isError } = useSubscriptions(
     status ? { status } : {},
@@ -32,39 +34,38 @@ export function SubscriptionsListPage() {
     <AppShell>
       <div className="flex flex-col gap-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold">Subscriptions</h1>
+          <h1 className="text-2xl font-semibold">{t("list.heading")}</h1>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               onClick={() => exportSubscriptions.mutate()}
               disabled={exportSubscriptions.isPending}
             >
-              {exportSubscriptions.isPending ? "Exporting..." : "Export CSV"}
+              {exportSubscriptions.isPending ? t("list.exporting") : t("list.exportCsv")}
             </Button>
             <Link to="/subscriptions/new" className={cn(buttonVariants())}>
-              New subscription
+              {t("list.newSubscription")}
             </Link>
           </div>
         </div>
         {exportSubscriptions.isError && (
-          <p className="text-sm text-destructive">
-            Failed to export subscriptions. Please try again.
-          </p>
+          <p className="text-sm text-destructive">{t("list.exportError")}</p>
         )}
 
         <Card>
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>All subscriptions</CardTitle>
+            <CardTitle>{t("list.allSubscriptions")}</CardTitle>
             <Select
               className="w-40"
               value={status}
               onChange={(e) => setStatus(e.target.value as SubscriptionStatus | "")}
+              aria-label={t("list.filterByStatus")}
             >
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="trial">Trial</option>
-              <option value="paused">Paused</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="">{t("list.allStatuses")}</option>
+              <option value="active">{t("status.active")}</option>
+              <option value="trial">{t("status.trial")}</option>
+              <option value="paused">{t("status.paused")}</option>
+              <option value="cancelled">{t("status.cancelled")}</option>
             </Select>
           </CardHeader>
           <CardContent>
@@ -73,13 +74,13 @@ export function SubscriptionsListPage() {
                 {(deleteSubscription.error as Error).message}
               </p>
             )}
-            {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
-            {isError && <p className="text-sm text-destructive">Failed to load subscriptions.</p>}
+            {isLoading && <p className="text-sm text-muted-foreground">{t("list.loading")}</p>}
+            {isError && <p className="text-sm text-destructive">{t("list.loadError")}</p>}
             {!isLoading && subscriptions?.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                No subscriptions yet.{" "}
+                {t("list.emptyState")}{" "}
                 <Link to="/subscriptions/new" className="underline">
-                  Add your first one
+                  {t("list.addFirstOne")}
                 </Link>
                 .
               </p>
@@ -89,11 +90,11 @@ export function SubscriptionsListPage() {
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-border text-muted-foreground">
-                      <th className="py-2 pr-4 font-medium">Name</th>
-                      <th className="py-2 pr-4 font-medium">Price</th>
-                      <th className="py-2 pr-4 font-medium">Cycle</th>
-                      <th className="py-2 pr-4 font-medium">Next renewal</th>
-                      <th className="py-2 pr-4 font-medium">Status</th>
+                      <th className="py-2 pr-4 font-medium">{t("list.columnName")}</th>
+                      <th className="py-2 pr-4 font-medium">{t("list.columnPrice")}</th>
+                      <th className="py-2 pr-4 font-medium">{t("list.columnCycle")}</th>
+                      <th className="py-2 pr-4 font-medium">{t("list.columnNextRenewal")}</th>
+                      <th className="py-2 pr-4 font-medium">{t("list.columnStatus")}</th>
                       <th className="py-2 pr-4 font-medium" />
                     </tr>
                   </thead>
@@ -109,15 +110,15 @@ export function SubscriptionsListPage() {
                           </Link>
                         </td>
                         <td className="py-2 pr-4">
-                          {formatPrice(subscription.price, subscription.currency)}
+                          {formatCurrency(Number(subscription.price), subscription.currency)}
                         </td>
-                        <td className="py-2 pr-4 capitalize">{subscription.billingCycle}</td>
-                        <td className="py-2 pr-4">
-                          {new Date(subscription.nextRenewalDate).toLocaleDateString()}
+                        <td className="py-2 pr-4 capitalize">
+                          {t(BILLING_CYCLE_LABEL_KEY[subscription.billingCycle])}
                         </td>
+                        <td className="py-2 pr-4">{formatDate(subscription.nextRenewalDate)}</td>
                         <td className="py-2 pr-4">
                           <Badge variant={subscriptionStatusBadgeVariant(subscription.status)}>
-                            {formatSubscriptionStatus(subscription)}
+                            {formatSubscriptionStatus(subscription, t)}
                           </Badge>
                         </td>
                         <td className="py-2 pr-4 text-right">
@@ -126,14 +127,14 @@ export function SubscriptionsListPage() {
                               to={`/subscriptions/${subscription.id}`}
                               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                             >
-                              Edit
+                              {t("list.edit")}
                             </Link>
                             <Button
                               variant="destructive"
                               size="sm"
                               onClick={() => setPendingDelete(subscription)}
                             >
-                              Delete
+                              {t("list.delete")}
                             </Button>
                           </div>
                         </td>
@@ -149,7 +150,7 @@ export function SubscriptionsListPage() {
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title={`Delete ${pendingDelete?.name}?`}
+        title={t("list.deleteConfirmTitle", { name: pendingDelete?.name })}
         onConfirm={() => {
           if (!pendingDelete) return;
           deleteSubscription.mutate(pendingDelete.id);

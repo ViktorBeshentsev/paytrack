@@ -1,10 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppShell } from "@/components/layout/AppShell";
 import { SubscriptionForm } from "../components/SubscriptionForm";
 import { useCreateSubscription } from "../hooks/useCreateSubscription";
 
 export function SubscriptionNewPage() {
+  const { t } = useTranslation("subscriptions");
   const navigate = useNavigate();
   const createSubscription = useCreateSubscription();
 
@@ -12,11 +14,11 @@ export function SubscriptionNewPage() {
     <AppShell>
       <div className="flex max-w-xl flex-col gap-6">
         <Link to="/subscriptions" className="text-sm text-muted-foreground underline">
-          &larr; Subscriptions
+          &larr; {t("new.backLink")}
         </Link>
         <Card>
           <CardHeader>
-            <CardTitle>New subscription</CardTitle>
+            <CardTitle>{t("new.heading")}</CardTitle>
           </CardHeader>
           <CardContent>
             {createSubscription.isError && (
@@ -27,7 +29,7 @@ export function SubscriptionNewPage() {
             <SubscriptionForm
               mode="create"
               submitting={createSubscription.isPending}
-              submitLabel="Create"
+              submitLabel={t("new.submitLabel")}
               onCancel={() => navigate("/subscriptions")}
               onSubmit={(values) => {
                 // `mutate` (not `mutateAsync`) so a rejected request doesn't

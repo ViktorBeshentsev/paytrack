@@ -1,0 +1,90 @@
+{
+  "form": {
+    "popularServices": "Популярные сервисы",
+    "showMore": "Показать больше",
+    "showLess": "Показать меньше",
+    "nameLabel": "Название",
+    "namePlaceholder": "Netflix",
+    "noMatchesFor": "Ничего не найдено по запросу «{{name}}»",
+    "addAsNewService": "Добавить как новый сервис",
+    "priceLabel": "Цена",
+    "currencyLabel": "Валюта",
+    "billingCycleLabel": "Периодичность оплаты",
+    "intervalDaysLabel": "Интервал (дней)",
+    "categoryLabel": "Категория",
+    "statusLabel": "Статус",
+    "trialEndsLabel": "Окончание пробного периода",
+    "nextRenewalDateLabel": "Дата следующего продления",
+    "notesLabel": "Заметки",
+    "cancel": "Отмена",
+    "saving": "Сохранение...",
+    "save": "Сохранить"
+  },
+  "status": {
+    "active": "Активна",
+    "trial": "Пробный период",
+    "trialEndsShort": "окончание {{date}}",
+    "paused": "Приостановлена",
+    "cancelled": "Отменена"
+  },
+  "billingCycle": {
+    "weekly": "еженедельно",
+    "monthly": "ежемесячно",
+    "quarterly": "ежеквартально",
+    "yearly": "ежегодно",
+    "custom": "произвольно"
+  },
+  "category": {
+    "entertainment": "Развлечения",
+    "software": "Программное обеспечение",
+    "utilities": "Коммунальные услуги",
+    "fitness": "Фитнес",
+    "finance": "Финансы",
+    "food": "Еда",
+    "shopping": "Покупки",
+    "education": "Образование",
+    "productivity": "Продуктивность",
+    "other": "Другое"
+  },
+  "list": {
+    "heading": "Подписки",
+    "exportCsv": "Экспорт в CSV",
+    "exporting": "Экспорт...",
+    "exportError": "Не удалось экспортировать подписки. Попробуйте ещё раз.",
+    "newSubscription": "Новая подписка",
+    "allSubscriptions": "Все подписки",
+    "filterByStatus": "Фильтр по статусу",
+    "allStatuses": "Все статусы",
+    "loading": "Загрузка...",
+    "loadError": "Не удалось загрузить подписки.",
+    "emptyState": "Подписок пока нет.",
+    "addFirstOne": "Добавить первую",
+    "columnName": "Название",
+    "columnPrice": "Цена",
+    "columnCycle": "Периодичность",
+    "columnNextRenewal": "Следующее продление",
+    "columnStatus": "Статус",
+    "edit": "Изменить",
+    "delete": "Удалить",
+    "deleteConfirmTitle": "Удалить {{name}}?"
+  },
+  "new": {
+    "backLink": "Подписки",
+    "heading": "Новая подписка",
+    "submitLabel": "Создать"
+  },
+  "detail": {
+    "backLink": "Подписки",
+    "loading": "Загрузка...",
+    "notFound": "Подписка не найдена.",
+    "editHeading": "Редактирование: {{name}}",
+    "delete": "Удалить",
+    "saveChangesLabel": "Сохранить изменения",
+    "paymentHistory": "История платежей",
+    "exportCsv": "Экспорт в CSV",
+    "exporting": "Экспорт...",
+    "exportError": "Не удалось экспортировать историю платежей. Попробуйте ещё раз.",
+    "logPayment": "Записать платёж",
+    "deleteConfirmTitle": "Удалить {{name}}?"
+  }
+}

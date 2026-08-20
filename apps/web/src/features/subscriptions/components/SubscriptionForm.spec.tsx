@@ -72,7 +72,7 @@ describe("SubscriptionForm", () => {
     // check would even run — this is the error path actually reachable
     // through the rendered UI.
     await waitFor(() =>
-      expect(screen.getByText(/expected number to be.*0/i)).toBeInTheDocument(),
+      expect(screen.getByText("The interval must be greater than 0 days")).toBeInTheDocument(),
     );
     expect(onSubmit).not.toHaveBeenCalled();
   });

@@ -1,0 +1,90 @@
+{
+  "form": {
+    "popularServices": "Popular services",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "nameLabel": "Name",
+    "namePlaceholder": "Netflix",
+    "noMatchesFor": "No matches for \"{{name}}\"",
+    "addAsNewService": "Add as new service",
+    "priceLabel": "Price",
+    "currencyLabel": "Currency",
+    "billingCycleLabel": "Billing cycle",
+    "intervalDaysLabel": "Interval (days)",
+    "categoryLabel": "Category",
+    "statusLabel": "Status",
+    "trialEndsLabel": "Trial ends",
+    "nextRenewalDateLabel": "Next renewal date",
+    "notesLabel": "Notes",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save"
+  },
+  "status": {
+    "active": "Active",
+    "trial": "Trial",
+    "trialEndsShort": "ends {{date}}",
+    "paused": "Paused",
+    "cancelled": "Cancelled"
+  },
+  "billingCycle": {
+    "weekly": "weekly",
+    "monthly": "monthly",
+    "quarterly": "quarterly",
+    "yearly": "yearly",
+    "custom": "custom"
+  },
+  "category": {
+    "entertainment": "Entertainment",
+    "software": "Software",
+    "utilities": "Utilities",
+    "fitness": "Fitness",
+    "finance": "Finance",
+    "food": "Food",
+    "shopping": "Shopping",
+    "education": "Education",
+    "productivity": "Productivity",
+    "other": "Other"
+  },
+  "list": {
+    "heading": "Subscriptions",
+    "exportCsv": "Export CSV",
+    "exporting": "Exporting...",
+    "exportError": "Failed to export subscriptions. Please try again.",
+    "newSubscription": "New subscription",
+    "allSubscriptions": "All subscriptions",
+    "filterByStatus": "Filter by status",
+    "allStatuses": "All statuses",
+    "loading": "Loading...",
+    "loadError": "Failed to load subscriptions.",
+    "emptyState": "No subscriptions yet.",
+    "addFirstOne": "Add your first one",
+    "columnName": "Name",
+    "columnPrice": "Price",
+    "columnCycle": "Cycle",
+    "columnNextRenewal": "Next renewal",
+    "columnStatus": "Status",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirmTitle": "Delete {{name}}?"
+  },
+  "new": {
+    "backLink": "Subscriptions",
+    "heading": "New subscription",
+    "submitLabel": "Create"
+  },
+  "detail": {
+    "backLink": "Subscriptions",
+    "loading": "Loading...",
+    "notFound": "Subscription not found.",
+    "editHeading": "Edit {{name}}",
+    "delete": "Delete",
+    "saveChangesLabel": "Save changes",
+    "paymentHistory": "Payment history",
+    "exportCsv": "Export CSV",
+    "exporting": "Exporting...",
+    "exportError": "Failed to export payment history. Please try again.",
+    "logPayment": "Log a payment",
+    "deleteConfirmTitle": "Delete {{name}}?"
+  }
+}

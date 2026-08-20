@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import {
   BILLING_CYCLES,
   CURRENCIES,
@@ -15,9 +16,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { translateErrorMessage } from "@/lib/translate-error-message";
 import { useCreateKnownService } from "../hooks/useCreateKnownService";
 import { useSearchKnownServices } from "../hooks/useSearchKnownServices";
 import { POPULAR_SERVICES } from "../popular-services";
+import { BILLING_CYCLE_LABEL_KEY, CATEGORY_LABEL_KEY, STATUS_LABEL_KEY } from "../format-status";
 import type { Subscription } from "../types";
 import { ServiceLogo } from "./ServiceLogo";
 
@@ -84,6 +87,8 @@ export function SubscriptionForm({
   onSubmit,
   onCancel,
 }: SubscriptionFormProps) {
+  const { t } = useTranslation("subscriptions");
+  const { t: tValidation } = useTranslation("validation");
   const schema = mode === "create" ? createSubscriptionSchema : updateSubscriptionSchema;
   const {
     register,
@@ -144,7 +149,7 @@ export function SubscriptionForm({
     >
       {mode === "create" && (
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-foreground">Popular services</span>
+          <span className="text-sm font-medium text-foreground">{t("form.popularServices")}</span>
           <div className="flex flex-wrap gap-2">
             {visibleServices.map((service) => (
               <button
@@ -166,7 +171,7 @@ export function SubscriptionForm({
               className="self-start"
               onClick={() => setShowAllServices((value) => !value)}
             >
-              {showAllServices ? "Show less" : "Show more"}
+              {showAllServices ? t("form.showLess") : t("form.showMore")}
             </Button>
           )}
         </div>
@@ -174,10 +179,19 @@ export function SubscriptionForm({
 
       <div className="relative flex flex-col gap-1">
         <label className="text-sm font-medium text-foreground" htmlFor="name">
-          Name
+          {t("form.nameLabel")}
         </label>
-        <Input id="name" placeholder="Netflix" autoComplete="off" {...register("name")} />
-        {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+        <Input
+          id="name"
+          placeholder={t("form.namePlaceholder")}
+          autoComplete="off"
+          {...register("name")}
+        />
+        {errors.name && (
+          <p className="text-sm text-destructive">
+            {translateErrorMessage(errors.name.message, tValidation)}
+          </p>
+        )}
 
         {searchSettled && (
           <div className="absolute top-full z-10 mt-1 w-full rounded-md border border-border bg-card text-sm shadow-lg">
@@ -203,7 +217,9 @@ export function SubscriptionForm({
             ) : (
               suggestionsFetched && (
                 <div className="flex items-center justify-between gap-2 px-3 py-2">
-                  <span className="text-muted-foreground">No matches for &quot;{debouncedName}&quot;</span>
+                  <span className="text-muted-foreground">
+                    {t("form.noMatchesFor", { name: debouncedName })}
+                  </span>
                   <Button
                     type="button"
                     size="sm"
@@ -216,7 +232,7 @@ export function SubscriptionForm({
                       )
                     }
                   >
-                    Add as new service
+                    {t("form.addAsNewService")}
                   </Button>
                 </div>
               )
@@ -228,15 +244,19 @@ export function SubscriptionForm({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium text-foreground" htmlFor="price">
-            Price
+            {t("form.priceLabel")}
           </label>
           <Input id="price" type="number" step="0.01" min="0" {...register("price")} />
-          {errors.price && <p className="text-sm text-destructive">{errors.price.message}</p>}
+          {errors.price && (
+            <p className="text-sm text-destructive">
+              {translateErrorMessage(errors.price.message, tValidation)}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium text-foreground" htmlFor="currency">
-            Currency
+            {t("form.currencyLabel")}
           </label>
           <Select id="currency" {...register("currency")}>
             {CURRENCIES.map((currency) => (
@@ -245,31 +265,37 @@ export function SubscriptionForm({
               </option>
             ))}
           </Select>
-          {errors.currency && <p className="text-sm text-destructive">{errors.currency.message}</p>}
+          {errors.currency && (
+            <p className="text-sm text-destructive">
+              {translateErrorMessage(errors.currency.message, tValidation)}
+            </p>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium text-foreground" htmlFor="billingCycle">
-            Billing cycle
+            {t("form.billingCycleLabel")}
           </label>
           <Select id="billingCycle" {...register("billingCycle")}>
             {BILLING_CYCLES.map((cycle) => (
               <option key={cycle} value={cycle}>
-                {cycle}
+                {t(BILLING_CYCLE_LABEL_KEY[cycle])}
               </option>
             ))}
           </Select>
           {errors.billingCycle && (
-            <p className="text-sm text-destructive">{errors.billingCycle.message}</p>
+            <p className="text-sm text-destructive">
+              {translateErrorMessage(errors.billingCycle.message, tValidation)}
+            </p>
           )}
         </div>
 
         {billingCycle === "custom" && (
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-foreground" htmlFor="customIntervalDays">
-              Interval (days)
+              {t("form.intervalDaysLabel")}
             </label>
             <Input
               id="customIntervalDays"
@@ -278,7 +304,9 @@ export function SubscriptionForm({
               {...register("customIntervalDays")}
             />
             {errors.customIntervalDays && (
-              <p className="text-sm text-destructive">{errors.customIntervalDays.message}</p>
+              <p className="text-sm text-destructive">
+                {translateErrorMessage(errors.customIntervalDays.message, tValidation)}
+              </p>
             )}
           </div>
         )}
@@ -287,58 +315,70 @@ export function SubscriptionForm({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium text-foreground" htmlFor="category">
-            Category
+            {t("form.categoryLabel")}
           </label>
           <Select id="category" {...register("category")}>
             {SUBSCRIPTION_CATEGORIES.map((category) => (
               <option key={category} value={category}>
-                {category}
+                {t(CATEGORY_LABEL_KEY[category])}
               </option>
             ))}
           </Select>
-          {errors.category && <p className="text-sm text-destructive">{errors.category.message}</p>}
+          {errors.category && (
+            <p className="text-sm text-destructive">
+              {translateErrorMessage(errors.category.message, tValidation)}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium text-foreground" htmlFor="status">
-            Status
+            {t("form.statusLabel")}
           </label>
           <Select id="status" {...register("status")}>
-            {SUBSCRIPTION_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
+            {SUBSCRIPTION_STATUSES.map((statusOption) => (
+              <option key={statusOption} value={statusOption}>
+                {t(STATUS_LABEL_KEY[statusOption])}
               </option>
             ))}
           </Select>
-          {errors.status && <p className="text-sm text-destructive">{errors.status.message}</p>}
+          {errors.status && (
+            <p className="text-sm text-destructive">
+              {translateErrorMessage(errors.status.message, tValidation)}
+            </p>
+          )}
         </div>
       </div>
 
       {status === "trial" && (
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium text-foreground" htmlFor="trialEndDate">
-            Trial ends
+            {t("form.trialEndsLabel")}
           </label>
           <Input id="trialEndDate" type="date" {...register("trialEndDate")} />
           {errors.trialEndDate && (
-            <p className="text-sm text-destructive">{errors.trialEndDate.message}</p>
+            <p className="text-sm text-destructive">
+              {translateErrorMessage(errors.trialEndDate.message, tValidation)}
+            </p>
           )}
         </div>
       )}
 
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium text-foreground" htmlFor="nextRenewalDate">
-          Next renewal date
+          {t("form.nextRenewalDateLabel")}
         </label>
         <Input id="nextRenewalDate" type="date" {...register("nextRenewalDate")} />
         {errors.nextRenewalDate && (
-          <p className="text-sm text-destructive">{errors.nextRenewalDate.message}</p>
+          <p className="text-sm text-destructive">
+            {translateErrorMessage(errors.nextRenewalDate.message, tValidation)}
+          </p>
         )}
       </div>
 
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium text-foreground" htmlFor="notes">
-          Notes
+          {t("form.notesLabel")}
         </label>
         <textarea
           id="notes"
@@ -346,17 +386,21 @@ export function SubscriptionForm({
           className="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           {...register("notes")}
         />
-        {errors.notes && <p className="text-sm text-destructive">{errors.notes.message}</p>}
+        {errors.notes && (
+          <p className="text-sm text-destructive">
+            {translateErrorMessage(errors.notes.message, tValidation)}
+          </p>
+        )}
       </div>
 
       <div className="flex justify-end gap-2">
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>
-            Cancel
+            {t("form.cancel")}
           </Button>
         )}
         <Button type="submit" disabled={submitting}>
-          {submitting ? "Saving..." : (submitLabel ?? "Save")}
+          {submitting ? t("form.saving") : (submitLabel ?? t("form.save"))}
         </Button>
       </div>
     </form>
