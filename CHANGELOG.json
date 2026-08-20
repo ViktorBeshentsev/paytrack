@@ -1,8 +1,17 @@
 [
   {
+    "version": "0.0.48",
+    "date": "2026-08-20",
+    "message": "Backfill ru/uk changelog translations for recent entries"
+  },
+  {
     "version": "0.0.47",
     "date": "2026-08-20",
-    "message": "Translate backend business-rule error messages instead of showing raw English"
+    "message": "Translate backend business-rule error messages instead of showing raw English",
+    "translations": {
+      "ru": "Переведены сообщения об ошибках бизнес-правил вместо необработанного английского текста",
+      "uk": "Перекладено повідомлення про помилки бізнес-правил замість необробленого англійського тексту"
+    }
   },
   {
     "version": "0.0.46",
