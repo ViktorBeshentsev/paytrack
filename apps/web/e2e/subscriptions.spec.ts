@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { isoDateInDays, makeTestUser, openBurgerMenu, registerViaUi } from "./helpers";
 
 test.describe("subscriptions CRUD", () => {
-  test("create, edit, and delete a subscription via the UI", async ({ page }) => {
+  test("create, edit, pause, archive, and restore a subscription via the UI", async ({ page }) => {
     const user = makeTestUser("subs");
     const subName = `Netflix E2E ${Date.now()}`;
 
@@ -37,13 +37,32 @@ test.describe("subscriptions CRUD", () => {
     const updatedRow = page.locator("tr", { hasText: subName });
     await expect(updatedRow).toContainText("$21.50");
 
-    // Delete — confirm via the custom Yes/No modal (not a native dialog)
-    await updatedRow.getByRole("button", { name: "Delete" }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete" })
-      .click();
+    // Archiving is only allowed once a subscription is paused/cancelled, so
+    // pause it first via Edit — the nextRenewalDate field disappears once a
+    // non-renewing status is selected, matching the form's own rules.
+    await updatedRow.getByRole("link", { name: "Edit" }).click();
+    await page.locator("#status").selectOption("paused");
+    await page.getByRole("button", { name: "Save changes" }).click();
 
-    await expect(page.locator("tr", { hasText: subName })).toHaveCount(0);
+    await expect(page).toHaveURL("/subscriptions");
+    const pausedRow = page.locator("tr", { hasText: subName });
+    await expect(pausedRow).toContainText("Paused");
+
+    // Archive — immediate, no confirm dialog (reversible via Restore). The
+    // row isn't removed, just relocated into the "Archived subscriptions"
+    // table below, so there's still exactly one match, not zero.
+    await pausedRow.getByRole("button", { name: "Archive" }).click();
+
+    const archivedSection = page.getByRole("heading", { name: "Archived subscriptions" });
+    await expect(archivedSection).toBeVisible();
+    const archivedRow = page.locator("tr", { hasText: subName });
+    await expect(archivedRow).toHaveCount(1);
+    await expect(archivedRow).toContainText("Archived");
+
+    // Restore — comes back paused, no next renewal date.
+    await archivedRow.getByRole("button", { name: "Restore" }).click();
+    const restoredRow = page.locator("tr", { hasText: subName });
+    await expect(restoredRow).toContainText("Paused");
+    await expect(restoredRow).toContainText("—");
   });
 });

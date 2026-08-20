@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.45",
+    "date": "2026-08-20",
+    "message": "Fix stale E2E test: subscriptions CRUD flow used the removed hard-delete UI"
+  },
+  {
     "version": "0.0.44",
     "date": "2026-08-20",
     "message": "Fix migration 0015 crashing on a fresh database (CI, new dev setup)"
