@@ -52,7 +52,12 @@ export function AppShell({ children }: PropsWithChildren) {
               <Logo size={24} />
               Paytrack
             </Link>
-            <span className="hidden text-xs text-muted-foreground sm:inline">v{__APP_VERSION__}</span>
+            <Link
+              to="/changelog"
+              className="hidden text-xs text-muted-foreground hover:underline sm:inline"
+            >
+              v{__APP_VERSION__}
+            </Link>
           </div>
           <div className="flex items-center gap-3">
             <NotificationsBell />

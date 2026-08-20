@@ -39,9 +39,12 @@ export function BurgerMenu() {
         </button>
         {/* Header hides the version below sm (AppShell.tsx) to save space —
             shown here instead so it's still visible on mobile. */}
-        <span className="border-t border-border px-4 py-2 text-xs text-muted-foreground sm:hidden">
+        <Link
+          to="/changelog"
+          className="border-t border-border px-4 py-2 text-xs text-muted-foreground hover:bg-muted sm:hidden"
+        >
           v{__APP_VERSION__}
-        </span>
+        </Link>
       </div>
     </Popover>
   );

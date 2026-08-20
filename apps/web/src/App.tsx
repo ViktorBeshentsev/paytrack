@@ -9,6 +9,7 @@ import { SubscriptionNewPage } from "@/features/subscriptions/pages/Subscription
 import { SubscriptionDetailPage } from "@/features/subscriptions/pages/SubscriptionDetailPage";
 import { SettingsPage } from "@/features/settings/pages/SettingsPage";
 import { ProfilePage } from "@/features/profile/pages/ProfilePage";
+import { ChangelogPage } from "@/features/changelog/pages/ChangelogPage";
 
 export function App() {
   // Mounted for every route (unlike AppShell, which only wraps protected
@@ -66,6 +67,14 @@ export function App() {
         element={
           <ProtectedRoute>
             <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/changelog"
+        element={
+          <ProtectedRoute>
+            <ChangelogPage />
           </ProtectedRoute>
         }
       />

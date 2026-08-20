@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.12",
+    "date": "2026-08-20",
+    "message": "Add a monthlyBudget field to the user model"
+  },
+  {
     "version": "0.0.11",
     "date": "2026-08-20",
     "message": "Add Sentry error tracking (backend + frontend)"

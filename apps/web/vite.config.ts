@@ -6,9 +6,16 @@ import { readFileSync } from "node:fs";
 
 // Root package.json's version is auto-bumped on every commit (see
 // scripts/bump-version.js + .githooks/pre-commit) and surfaced in the app
-// footer via this build-time constant.
+// header via this build-time constant.
 const rootPkg = JSON.parse(
   readFileSync(path.resolve(import.meta.dirname, "../../package.json"), "utf-8"),
+);
+
+// CHANGELOG.json is appended to on every commit the same way (see
+// scripts/append-changelog.js + .githooks/commit-msg) and rendered by
+// ChangelogPage via this build-time constant — no fetch, no API endpoint.
+const changelog = JSON.parse(
+  readFileSync(path.resolve(import.meta.dirname, "../../CHANGELOG.json"), "utf-8"),
 );
 
 export default defineConfig({
@@ -20,6 +27,7 @@ export default defineConfig({
   },
   define: {
     __APP_VERSION__: JSON.stringify(rootPkg.version),
+    __CHANGELOG__: JSON.stringify(changelog),
   },
   // Only the GitHub Pages deploy workflow sets VITE_BASE_PATH (project
   // sites serve from /<repo>/, not /) — Docker/local builds are unaffected.
