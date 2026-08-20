@@ -1,152 +1,277 @@
 [
   {
+    "version": "0.0.35",
+    "date": "2026-08-20",
+    "message": "Disable react-i18next Suspense mode (no Suspense boundary exists)"
+  },
+  {
     "version": "0.0.34",
     "date": "2026-08-20",
-    "message": "Fix header overflow on mobile hiding the burger menu behind LanguageSwitcher"
+    "message": "Fix header overflow on mobile hiding the burger menu behind LanguageSwitcher",
+    "translations": {
+      "ru": "Исправлено переполнение шапки на мобильных, из-за которого кнопка меню была недоступна",
+      "uk": "Виправлено переповнення шапки на мобільних, через яке кнопка меню була недоступна"
+    }
   },
   {
     "version": "0.0.33",
     "date": "2026-08-20",
-    "message": "Fix dashboard 503 when one subscription's currency has no FX rate"
+    "message": "Fix dashboard 503 when one subscription's currency has no FX rate",
+    "translations": {
+      "ru": "Исправлена ошибка панели показателей, когда для валюты одной из подписок нет курса обмена",
+      "uk": "Виправлено помилку панелі показників, коли для валюти однієї з підписок немає курсу обміну"
+    }
   },
   {
     "version": "0.0.32",
     "date": "2026-08-20",
-    "message": "Fix category/billing-cycle labels and dates still showing in English"
+    "message": "Fix category/billing-cycle labels and dates still showing in English",
+    "translations": {
+      "ru": "Исправлены категории, периодичность оплаты и даты, которые оставались на английском",
+      "uk": "Виправлено категорії, періодичність оплати та дати, які залишались англійською"
+    }
   },
   {
     "version": "0.0.31",
     "date": "2026-08-20",
-    "message": "Localize payment history and notifications components"
+    "message": "Localize payment history and notifications components",
+    "translations": {
+      "ru": "Переведён интерфейс истории платежей и уведомлений",
+      "uk": "Перекладено інтерфейс історії платежів і сповіщень"
+    }
   },
   {
     "version": "0.0.30",
     "date": "2026-08-20",
-    "message": "Localize settings and profile pages"
+    "message": "Localize settings and profile pages",
+    "translations": {
+      "ru": "Переведены страницы настроек и профиля",
+      "uk": "Перекладено сторінки налаштувань і профілю"
+    }
   },
   {
     "version": "0.0.29",
     "date": "2026-08-20",
-    "message": "Localize the dashboard"
+    "message": "Localize the dashboard",
+    "translations": {
+      "ru": "Переведена панель показателей",
+      "uk": "Перекладено панель показників"
+    }
   },
   {
     "version": "0.0.28",
     "date": "2026-08-20",
-    "message": "Localize the subscriptions feature"
+    "message": "Localize the subscriptions feature",
+    "translations": {
+      "ru": "Переведён раздел подписок",
+      "uk": "Перекладено розділ підписок"
+    }
   },
   {
     "version": "0.0.27",
     "date": "2026-08-20",
-    "message": "Localize the login and register pages"
+    "message": "Localize the login and register pages",
+    "translations": {
+      "ru": "Переведены страницы входа и регистрации",
+      "uk": "Перекладено сторінки входу та реєстрації"
+    }
   },
   {
     "version": "0.0.26",
     "date": "2026-08-20",
-    "message": "Localize app shell nav and changelog page"
+    "message": "Localize app shell nav and changelog page",
+    "translations": {
+      "ru": "Переведены навигация приложения и страница обновлений",
+      "uk": "Перекладено навігацію застосунку та сторінку оновлень"
+    }
   },
   {
     "version": "0.0.25",
     "date": "2026-08-20",
-    "message": "Add i18n infrastructure: react-i18next, language switcher, format utils"
+    "message": "Add i18n infrastructure: react-i18next, language switcher, format utils",
+    "translations": {
+      "ru": "Добавлена поддержка мультиязычности: переключатель языка и утилиты форматирования",
+      "uk": "Додано підтримку багатомовності: перемикач мови та утиліти форматування"
+    }
   },
   {
     "version": "0.0.24",
     "date": "2026-08-20",
-    "message": "Add a language field to the user model"
+    "message": "Add a language field to the user model",
+    "translations": {
+      "ru": "Добавлено поле языка в профиль пользователя",
+      "uk": "Додано поле мови до профілю користувача"
+    }
   },
   {
     "version": "0.0.23",
     "date": "2026-08-20",
-    "message": "Add Ukrainian hryvnia (UAH) currency"
+    "message": "Add Ukrainian hryvnia (UAH) currency",
+    "translations": {
+      "ru": "Добавлена украинская гривна (UAH) в список валют",
+      "uk": "Додано українську гривню (UAH) до списку валют"
+    }
   },
   {
     "version": "0.0.22",
     "date": "2026-08-20",
-    "message": "Fix dashboard chart palette to match the app's design tokens"
+    "message": "Fix dashboard chart palette to match the app's design tokens",
+    "translations": {
+      "ru": "Исправлена цветовая палитра графиков панели показателей под общий стиль приложения",
+      "uk": "Виправлено кольорову палітру графіків панелі показників під загальний стиль застосунку"
+    }
   },
   {
     "version": "0.0.21",
     "date": "2026-08-20",
-    "message": "Add duplicate-subscription detector; remove redundant billing-cycle chart"
+    "message": "Add duplicate-subscription detector; remove redundant billing-cycle chart",
+    "translations": {
+      "ru": "Добавлен поиск повторяющихся подписок; убран избыточный график по периодичности оплаты",
+      "uk": "Додано пошук дублікатів підписок; прибрано зайвий графік за періодичністю оплати"
+    }
   },
   {
     "version": "0.0.20",
     "date": "2026-08-20",
-    "message": "Add CSV export and success-colored status badges"
+    "message": "Add CSV export and success-colored status badges",
+    "translations": {
+      "ru": "Добавлен экспорт в CSV и цветные значки статусов",
+      "uk": "Додано експорт у CSV та кольорові позначки статусів"
+    }
   },
   {
     "version": "0.0.19",
     "date": "2026-08-20",
-    "message": "Add budget caps end-to-end"
+    "message": "Add budget caps end-to-end",
+    "translations": {
+      "ru": "Добавлены месячные бюджеты с предупреждениями о превышении",
+      "uk": "Додано місячні бюджети з попередженнями про перевищення"
+    }
   },
   {
     "version": "0.0.18",
     "date": "2026-08-20",
-    "message": "Add mobile E2E project and popover unit test"
+    "message": "Add mobile E2E project and popover unit test",
+    "translations": {
+      "ru": "Добавлено мобильное тестирование и тесты для всплывающих окон",
+      "uk": "Додано мобільне тестування та тести для спливаючих вікон"
+    }
   },
   {
     "version": "0.0.17",
     "date": "2026-08-20",
-    "message": "Gate Render deploys on GitHub CI checks passing"
+    "message": "Gate Render deploys on GitHub CI checks passing",
+    "translations": {
+      "ru": "Публикация обновлений теперь ждёт успешного прохождения проверок",
+      "uk": "Публікація оновлень тепер очікує на успішне проходження перевірок"
+    }
   },
   {
     "version": "0.0.16",
     "date": "2026-08-20",
-    "message": "Fix version/changelog desync by folding the changelog update into the same commit"
+    "message": "Fix version/changelog desync by folding the changelog update into the same commit",
+    "translations": {
+      "ru": "Исправлено рассогласование версии и списка обновлений",
+      "uk": "Виправлено розсинхронізацію версії та списку оновлень"
+    }
   },
   {
     "version": "0.0.15",
     "date": "2026-08-20",
-    "message": "Fix charts not updating on theme toggle"
+    "message": "Fix charts not updating on theme toggle",
+    "translations": {
+      "ru": "Исправлены графики, которые не обновлялись при смене темы",
+      "uk": "Виправлено графіки, які не оновлювались при зміні теми"
+    }
   },
   {
     "version": "0.0.14",
     "date": "2026-08-20",
-    "message": "Fix Docker builds missing CHANGELOG.json"
+    "message": "Fix Docker builds missing CHANGELOG.json",
+    "translations": {
+      "ru": "Исправлена сборка Docker, в которой не хватало файла списка обновлений",
+      "uk": "Виправлено збірку Docker, у якій бракувало файлу списку оновлень"
+    }
   },
   {
     "version": "0.0.13",
     "date": "2026-08-20",
-    "message": "Add a changelog page, auto-populated from commit messages"
+    "message": "Add a changelog page, auto-populated from commit messages",
+    "translations": {
+      "ru": "Добавлена страница со списком обновлений",
+      "uk": "Додано сторінку зі списком оновлень"
+    }
   },
   {
     "version": "0.0.12",
     "date": "2026-08-20",
-    "message": "Add a monthlyBudget field to the user model"
+    "message": "Add a monthlyBudget field to the user model",
+    "translations": {
+      "ru": "Добавлено поле месячного бюджета в профиль пользователя",
+      "uk": "Додано поле місячного бюджету до профілю користувача"
+    }
   },
   {
     "version": "0.0.11",
     "date": "2026-08-20",
-    "message": "Add Sentry error tracking (backend + frontend)"
+    "message": "Add Sentry error tracking (backend + frontend)",
+    "translations": {
+      "ru": "Добавлено отслеживание ошибок (Sentry) на сервере и в приложении",
+      "uk": "Додано відстеження помилок (Sentry) на сервері та в застосунку"
+    }
   },
   {
     "version": "0.0.10",
     "date": "2026-08-20",
-    "message": "Made button colors more consistent between light and dark mode."
+    "message": "Made button colors more consistent between light and dark mode.",
+    "translations": {
+      "ru": "Цвета кнопок стали более согласованными в светлой и тёмной теме.",
+      "uk": "Кольори кнопок стали більш узгодженими у світлій та темній темі."
+    }
   },
   {
     "version": "0.0.9",
     "date": "2026-08-19",
-    "message": "Fixed the notifications menu getting cut off on some phone screens."
+    "message": "Fixed the notifications menu getting cut off on some phone screens.",
+    "translations": {
+      "ru": "Исправлено меню уведомлений, которое обрезалось на некоторых телефонах.",
+      "uk": "Виправлено меню сповіщень, яке обрізалось на деяких телефонах."
+    }
   },
   {
     "version": "0.0.8",
     "date": "2026-08-19",
-    "message": "Improved the app's layout on phones and small screens."
+    "message": "Improved the app's layout on phones and small screens.",
+    "translations": {
+      "ru": "Улучшен внешний вид приложения на телефонах и маленьких экранах.",
+      "uk": "Покращено вигляд застосунку на телефонах і малих екранах."
+    }
   },
   {
     "version": "0.0.6",
     "date": "2026-08-19",
-    "message": "Moved the version number to the top of the page for easier access."
+    "message": "Moved the version number to the top of the page for easier access.",
+    "translations": {
+      "ru": "Номер версии перенесён наверх страницы для удобства.",
+      "uk": "Номер версії перенесено вгору сторінки для зручності."
+    }
   },
   {
     "version": "0.0.5",
     "date": "2026-08-19",
-    "message": "Paytrack is now live and accessible online."
+    "message": "Paytrack is now live and accessible online.",
+    "translations": {
+      "ru": "Paytrack теперь доступен онлайн.",
+      "uk": "Paytrack тепер доступний онлайн."
+    }
   },
   {
     "version": "0.0.1",
     "date": "2026-08-19",
-    "message": "Added an app version number, now visible in the app."
+    "message": "Added an app version number, now visible in the app.",
+    "translations": {
+      "ru": "Добавлен номер версии приложения, теперь он виден в интерфейсе.",
+      "uk": "Додано номер версії застосунку, тепер він видний в інтерфейсі."
+    }
   }
 ]

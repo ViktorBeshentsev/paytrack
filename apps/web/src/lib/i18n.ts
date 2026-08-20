@@ -134,6 +134,22 @@ void i18next
       // here would break intentional HTML-safe interpolation later.
       escapeValue: false,
     },
+    react: {
+      // react-i18next defaults this to true, which suspends any component
+      // calling useTranslation() until init() resolves. init() is async even
+      // with these fully synchronous, statically-imported JSON resources —
+      // there's always at least one tick where isInitialized is false — and
+      // this app has no <Suspense> boundary anywhere to catch that. Without
+      // this flag, a component can suspend unguarded during that window
+      // (worse on slower devices/CI) with nothing to show a fallback —
+      // found while investigating a mobile E2E flake (which turned out to
+      // have a different root cause, a header layout overflow, but this is
+      // still a real, separately-worth-fixing gap in the original setup).
+      // useTranslation() already re-renders once ready regardless of this
+      // setting, so disabling Suspense only removes the unguarded-suspend
+      // risk, not any steady-state behavior.
+      useSuspense: false,
+    },
   });
 
 export default i18next;
