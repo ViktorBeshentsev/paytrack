@@ -5,6 +5,7 @@ import { DRIZZLE, type DrizzleDb } from "../db/drizzle.module";
 import { fxRates } from "../db/schema";
 import { FrankfurterClient } from "./frankfurter.client";
 import { FX_PIVOT_CURRENCY, FxRatesService } from "./fx-rates.service";
+import { NbuClient } from "./nbu.client";
 
 export const FX_RATE_REFRESH_QUEUE = "fx-rate-refresh";
 export const FX_RATE_REFRESH_JOB_NAME = "refresh";
@@ -25,6 +26,7 @@ export class FxRateRefreshProcessor extends WorkerHost implements OnModuleInit {
     @InjectQueue(FX_RATE_REFRESH_QUEUE) private readonly queue: Queue,
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly frankfurter: FrankfurterClient,
+    private readonly nbu: NbuClient,
     private readonly fxRatesService: FxRatesService,
   ) {
     super();
@@ -63,6 +65,20 @@ export class FxRateRefreshProcessor extends WorkerHost implements OnModuleInit {
   private async refresh(): Promise<void> {
     const { base, rates } = await this.frankfurter.fetchLatest(FX_PIVOT_CURRENCY);
     const fullMap: Record<string, number> = { [base]: 1, ...rates };
+
+    // frankfurter.app never publishes a UAH rate (ECB reference rates don't
+    // include it) — pull it from the National Bank of Ukraine instead and
+    // merge it in. Best-effort: if NBU is unreachable, log and continue
+    // without UAH for this cycle rather than failing the whole refresh.
+    try {
+      fullMap.UAH = await this.nbu.fetchRate(base);
+    } catch (error) {
+      this.logger.warn(
+        `Could not fetch UAH rate from NBU; leaving UAH out of this refresh cycle. ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
 
     for (const [quoteCurrency, rate] of Object.entries(fullMap)) {
       await this.db

@@ -3,6 +3,7 @@ import type { DrizzleDb } from "../db/drizzle.module";
 import { FxRateRefreshProcessor } from "./fx-rate-refresh.processor";
 import type { FrankfurterClient } from "./frankfurter.client";
 import type { FxRatesService } from "./fx-rates.service";
+import type { NbuClient } from "./nbu.client";
 
 /**
  * Chainable mock for the `insert().values().onConflictDoUpdate()` upsert
@@ -32,6 +33,7 @@ function makeDb() {
 describe("FxRateRefreshProcessor", () => {
   let queue: { upsertJobScheduler: ReturnType<typeof vi.fn> };
   let frankfurter: { fetchLatest: ReturnType<typeof vi.fn> };
+  let nbu: { fetchRate: ReturnType<typeof vi.fn> };
   let fxRatesService: { cacheRates: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
@@ -44,6 +46,7 @@ describe("FxRateRefreshProcessor", () => {
         rates: { USD: 1.1, GBP: 0.85 },
       }),
     };
+    nbu = { fetchRate: vi.fn().mockResolvedValue(52.13) };
     fxRatesService = { cacheRates: vi.fn().mockResolvedValue(undefined) };
   });
 
@@ -52,6 +55,7 @@ describe("FxRateRefreshProcessor", () => {
       queue as unknown as never,
       db as DrizzleDb,
       frankfurter as unknown as FrankfurterClient,
+      nbu as unknown as NbuClient,
       fxRatesService as unknown as FxRatesService,
     );
   }
@@ -75,24 +79,27 @@ describe("FxRateRefreshProcessor", () => {
   });
 
   describe("refresh (via triggerNow/process)", () => {
-    it("fetches latest rates, upserts each quote currency plus the base (rate 1), and warms the cache", async () => {
+    it("fetches latest rates, merges in the NBU-sourced UAH rate, upserts each quote currency plus the base (rate 1), and warms the cache", async () => {
       const { db, upserted } = makeDb();
       const processor = makeProcessor(db);
 
       await processor.triggerNow();
 
-      expect(db.insert).toHaveBeenCalledTimes(3); // EUR (base) + USD + GBP
+      expect(nbu.fetchRate).toHaveBeenCalledWith("EUR");
+      expect(db.insert).toHaveBeenCalledTimes(4); // EUR (base) + USD + GBP + UAH
       expect(upserted).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ baseCurrency: "EUR", quoteCurrency: "EUR", rate: "1" }),
           expect.objectContaining({ baseCurrency: "EUR", quoteCurrency: "USD", rate: "1.1" }),
           expect.objectContaining({ baseCurrency: "EUR", quoteCurrency: "GBP", rate: "0.85" }),
+          expect.objectContaining({ baseCurrency: "EUR", quoteCurrency: "UAH", rate: "52.13" }),
         ]),
       );
       expect(fxRatesService.cacheRates).toHaveBeenCalledWith("EUR", {
         EUR: 1,
         USD: 1.1,
         GBP: 0.85,
+        UAH: 52.13,
       });
     });
 
@@ -102,7 +109,7 @@ describe("FxRateRefreshProcessor", () => {
 
       await processor.process({} as never);
 
-      expect(db.insert).toHaveBeenCalledTimes(3);
+      expect(db.insert).toHaveBeenCalledTimes(4);
       expect(fxRatesService.cacheRates).toHaveBeenCalledTimes(1);
     });
 
@@ -115,6 +122,24 @@ describe("FxRateRefreshProcessor", () => {
 
       expect(db.insert).not.toHaveBeenCalled();
       expect(fxRatesService.cacheRates).not.toHaveBeenCalled();
+    });
+
+    it("continues the refresh without UAH when the NBU fetch fails, rather than failing the whole cycle", async () => {
+      const { db, upserted } = makeDb();
+      nbu.fetchRate.mockRejectedValue(new Error("NBU exchange rate request failed: 503"));
+      const processor = makeProcessor(db);
+
+      await processor.triggerNow();
+
+      expect(db.insert).toHaveBeenCalledTimes(3); // EUR (base) + USD + GBP, no UAH
+      expect(upserted).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ quoteCurrency: "UAH" })]),
+      );
+      expect(fxRatesService.cacheRates).toHaveBeenCalledWith("EUR", {
+        EUR: 1,
+        USD: 1.1,
+        GBP: 0.85,
+      });
     });
   });
 });

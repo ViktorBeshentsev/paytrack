@@ -53,4 +53,18 @@ describe("UpcomingRenewalsTable", () => {
     // Original price + converted-price hint in parentheses both rendered.
     expect(screen.getByText(/\(\$?11(\.00)?\)/)).toBeInTheDocument();
   });
+
+  it("omits the converted-price hint when the currency has no available FX rate", () => {
+    render(
+      <UpcomingRenewalsTable
+        renewals={[
+          makeRenewal({ currency: "UAH", price: 100, convertedPrice: null, name: "Kyivstar" }),
+        ]}
+        baseCurrency="USD"
+      />,
+    );
+
+    expect(screen.getByText("Kyivstar")).toBeInTheDocument();
+    expect(screen.queryByText(/\(/)).not.toBeInTheDocument();
+  });
 });

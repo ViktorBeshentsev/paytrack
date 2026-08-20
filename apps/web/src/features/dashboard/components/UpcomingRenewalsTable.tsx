@@ -40,7 +40,7 @@ export function UpcomingRenewalsTable({
               </td>
               <td className="py-2 pr-4 text-right tabular-nums text-foreground">
                 {formatCurrency(renewal.price, renewal.currency)}
-                {renewal.currency !== baseCurrency && (
+                {renewal.currency !== baseCurrency && renewal.convertedPrice !== null && (
                   <span className="ml-1 text-xs text-muted-foreground">
                     ({formatCurrency(renewal.convertedPrice, baseCurrency)})
                   </span>

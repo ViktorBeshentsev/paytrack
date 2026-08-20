@@ -25,7 +25,8 @@ export interface UpcomingRenewal {
   name: string;
   price: number;
   currency: string;
-  convertedPrice: number;
+  /** `null` when the currency has no available FX rate (see `convertOrZero`'s doc) — omit the conversion rather than showing a fabricated 0. */
+  convertedPrice: number | null;
   billingCycle: Subscription["billingCycle"];
   nextRenewalDate: string;
   category: string;
@@ -106,6 +107,25 @@ export class DashboardService {
         }`,
       );
       return 0;
+    }
+  }
+
+  /**
+   * Like `convertOrZero`, but for a single line-item display (upcoming
+   * renewals) rather than a summed aggregate — `null` on failure so the
+   * frontend can omit the conversion instead of rendering a fabricated
+   * "(0.00 USD)" next to a real price.
+   */
+  private async tryConvert(amount: number, from: string, to: string): Promise<number | null> {
+    try {
+      return await this.fxRatesService.convert(amount, from, to);
+    } catch (error) {
+      this.logger.warn(
+        `Could not convert ${from} to ${to} for an upcoming renewal; omitting the converted price. ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return null;
     }
   }
 
@@ -223,6 +243,8 @@ export class DashboardService {
     const cutoff = new Date(today);
     cutoff.setDate(cutoff.getDate() + days);
 
+    // `active` is scoped to status "active" only, which always has a
+    // nextRenewalDate (enforced in SubscriptionsService.update()/create()).
     const withinWindow = active.filter((sub) => {
       const renewal = new Date(`${sub.nextRenewalDate}T00:00:00`);
       return renewal >= today && renewal <= cutoff;
@@ -234,9 +256,9 @@ export class DashboardService {
         name: sub.name,
         price: Number(sub.price),
         currency: sub.currency,
-        convertedPrice: await this.convertOrZero(Number(sub.price), sub.currency, baseCurrency),
+        convertedPrice: await this.tryConvert(Number(sub.price), sub.currency, baseCurrency),
         billingCycle: sub.billingCycle,
-        nextRenewalDate: sub.nextRenewalDate,
+        nextRenewalDate: sub.nextRenewalDate as string,
         category: sub.category,
       })),
     );

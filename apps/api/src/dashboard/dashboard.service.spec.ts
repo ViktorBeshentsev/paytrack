@@ -262,7 +262,7 @@ describe("DashboardService", () => {
       const result = await service.getUpcomingRenewals(USER_ID, 30);
 
       expect(result).toHaveLength(1);
-      expect(result[0]?.convertedPrice).toBe(0);
+      expect(result[0]?.convertedPrice).toBeNull();
     });
   });
 

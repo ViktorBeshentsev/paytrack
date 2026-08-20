@@ -21,10 +21,13 @@ function cacheKey(base: string): string {
  *
  * Note: UAH is a supported app currency (`packages/shared-schemas/src/currencies.ts`)
  * that frankfurter.app never returns a rate for (it mirrors ECB reference
- * rates, which don't include UAH) — same-currency UAH amounts still convert
- * fine via the early return below, but any cross-currency conversion
- * to/from UAH always hits the "missing rate" path a few lines down. That's
- * expected, not a bug, until this app adds a second rate source for it.
+ * rates, which don't include UAH) — `FxRateRefreshProcessor` covers this by
+ * additionally pulling UAH's rate from the National Bank of Ukraine
+ * (`NbuClient`) and merging it into the same EUR-pivoted map, so UAH
+ * conversion works transparently here like any other currency. The
+ * "missing rate" path below is a best-effort fallback for when that NBU
+ * fetch itself failed on the last refresh cycle, not an expected steady
+ * state for UAH specifically.
  */
 @Injectable()
 export class FxRatesService {

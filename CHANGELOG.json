@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.42",
+    "date": "2026-08-20",
+    "message": "Fix UAH FX conversion via NBU rate source; show honest null instead of fabricated 0"
+  },
+  {
     "version": "0.0.41",
     "date": "2026-08-20",
     "message": "Remove Payment History feature; add subscription archive/restore lifecycle rules"

@@ -20,7 +20,8 @@ export interface UpcomingRenewal {
   name: string;
   price: number;
   currency: string;
-  convertedPrice: number;
+  /** `null` when the currency has no available FX rate — omit the conversion rather than showing a fabricated 0. */
+  convertedPrice: number | null;
   billingCycle: string;
   nextRenewalDate: string;
   category: string;
