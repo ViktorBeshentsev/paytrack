@@ -12,7 +12,9 @@ import {
  * `user.baseCurrency` is a custom `additionalFields` column (see
  * `auth/better-auth.config.ts`), defaulted to USD. `user.monthlyBudget` is
  * another custom `additionalFields` column, nullable — null means "no
- * budget set" (used by the budget-cap-alerts feature).
+ * budget set" (used by the budget-cap-alerts feature). `user.language` is
+ * another custom `additionalFields` column, defaulted to `"en"` — every
+ * user always has a language (not nullable), unlike `monthlyBudget`.
  *
  * If/when `npx @better-auth/cli generate` runs cleanly in this environment
  * against `better-auth.config.ts`, its output can replace this file —
@@ -27,6 +29,7 @@ export const user = pgTable("user", {
   image: text("image"),
   baseCurrency: text("base_currency").notNull().default("USD"),
   monthlyBudget: numeric("monthly_budget", { precision: 12, scale: 2 }),
+  language: text("language").notNull().default("en"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

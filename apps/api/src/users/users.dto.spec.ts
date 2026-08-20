@@ -33,4 +33,19 @@ describe("updateUserSchema", () => {
       expect(result.data).toEqual({ monthlyBudget: 250 });
     }
   });
+
+  it("accepts a supported language alone", () => {
+    const result = updateUserSchema.safeParse({ language: "ru" });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toEqual({ language: "ru" });
+    }
+  });
+
+  it("rejects an unsupported language code", () => {
+    const result = updateUserSchema.safeParse({ language: "xx" });
+
+    expect(result.success).toBe(false);
+  });
 });

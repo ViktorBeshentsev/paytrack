@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { currencySchema } from "./currencies";
+import { localeSchema } from "./locales";
 
 /**
  * `PATCH /api/users/me` body. `image` is a base64 data URI (or `null` to
@@ -11,13 +12,21 @@ export const updateUserSchema = z
   .object({
     baseCurrency: currencySchema.optional(),
     image: z.string().max(2_000_000).nullable().optional(),
-    monthlyBudget: z.number().positive().nullable().optional(),
+    monthlyBudget: z
+      .number()
+      .positive("monthlyBudget must be greater than 0")
+      .nullable()
+      .optional(),
+    language: localeSchema.optional(),
   })
   .refine(
     (data) =>
-      data.baseCurrency !== undefined || data.image !== undefined || data.monthlyBudget !== undefined,
+      data.baseCurrency !== undefined ||
+      data.image !== undefined ||
+      data.monthlyBudget !== undefined ||
+      data.language !== undefined,
     {
-      message: "At least one of baseCurrency, image or monthlyBudget must be provided",
+      message: "At least one of baseCurrency, image, monthlyBudget or language must be provided",
     },
   );
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
@@ -30,6 +39,7 @@ export interface UserProfile {
   createdAt: string;
   baseCurrency: string;
   monthlyBudget: number | null;
+  language: string;
   estimatedTotalSpent: number;
   activeSubscriptionCount: number;
 }

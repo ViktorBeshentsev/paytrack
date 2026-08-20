@@ -75,6 +75,12 @@ export async function createAuth(db: DrizzleDb, env: BetterAuthEnv) {
           required: false,
           input: true,
         },
+        language: {
+          type: "string",
+          required: false,
+          defaultValue: "en",
+          input: true,
+        },
       },
     },
     advanced: {

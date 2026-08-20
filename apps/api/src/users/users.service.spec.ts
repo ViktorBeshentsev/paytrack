@@ -50,6 +50,7 @@ function makeUserRow(overrides: Partial<Record<string, unknown>> = {}) {
     image: null,
     baseCurrency: "EUR",
     monthlyBudget: null,
+    language: "en",
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -157,6 +158,14 @@ describe("UsersService", () => {
 
       expect(lastSetValues).toMatchObject({ monthlyBudget: null });
     });
+
+    it("updates the language for the current user", async () => {
+      db.update.mockReturnValue(chainable([makeUserRow({ language: "ru" })]));
+
+      await service.updateProfile(USER_ID, { language: "ru" });
+
+      expect(lastSetValues).toMatchObject({ language: "ru" });
+    });
   });
 
   describe("getProfile", () => {
@@ -234,6 +243,22 @@ describe("UsersService", () => {
       const result = await service.getProfile(USER_ID);
 
       expect(result?.monthlyBudget).toBe(200);
+    });
+
+    it("defaults language to en when the user row has never had it changed", async () => {
+      db.select.mockReturnValue(chainableSelect([makeUserRow({ language: "en" })]));
+
+      const result = await service.getProfile(USER_ID);
+
+      expect(result?.language).toBe("en");
+    });
+
+    it("reads back a non-default language straight from the user row", async () => {
+      db.select.mockReturnValue(chainableSelect([makeUserRow({ language: "uk" })]));
+
+      const result = await service.getProfile(USER_ID);
+
+      expect(result?.language).toBe("uk");
     });
   });
 });

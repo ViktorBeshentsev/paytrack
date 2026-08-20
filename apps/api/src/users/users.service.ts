@@ -9,6 +9,7 @@ export interface UpdateProfileInput {
   baseCurrency?: string;
   image?: string | null;
   monthlyBudget?: number | null;
+  language?: string;
 }
 
 /** Inclusive months elapsed since `createdAt` (min 1) — "joined this month" counts as 1. */
@@ -35,6 +36,7 @@ export class UsersService {
     if (input.monthlyBudget !== undefined) {
       values.monthlyBudget = input.monthlyBudget === null ? null : input.monthlyBudget.toString();
     }
+    if (input.language !== undefined) values.language = input.language;
 
     const [updated] = await this.db.update(user).set(values).where(eq(user.id, userId)).returning();
 
@@ -55,6 +57,7 @@ export class UsersService {
       createdAt: row.createdAt.toISOString(),
       baseCurrency: row.baseCurrency,
       monthlyBudget: row.monthlyBudget === null ? null : Number(row.monthlyBudget),
+      language: row.language,
       estimatedTotalSpent: summary.totalMonthlySpend * months,
       activeSubscriptionCount: summary.activeSubscriptionCount,
     };
