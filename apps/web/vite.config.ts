@@ -11,9 +11,9 @@ const rootPkg = JSON.parse(
   readFileSync(path.resolve(import.meta.dirname, "../../package.json"), "utf-8"),
 );
 
-// CHANGELOG.json is appended to on every commit the same way (see
-// scripts/append-changelog.js + .githooks/commit-msg) and rendered by
-// ChangelogPage via this build-time constant — no fetch, no API endpoint.
+// CHANGELOG.json entries are added by hand (deliberately, with ru/uk
+// translations included) rather than auto-generated per commit — rendered
+// by ChangelogPage via this build-time constant, no fetch, no API endpoint.
 const changelog = JSON.parse(
   readFileSync(path.resolve(import.meta.dirname, "../../CHANGELOG.json"), "utf-8"),
 );

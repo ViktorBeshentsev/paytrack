@@ -1,8 +1,21 @@
 [
   {
+    "version": "0.0.52",
+    "date": "2026-08-20",
+    "message": "Stop auto-generating changelog entries per commit; add them by hand instead",
+    "translations": {
+      "ru": "Записи в журнале изменений больше не создаются автоматически на каждый коммит — теперь они добавляются вручную",
+      "uk": "Записи в журналі змін більше не створюються автоматично на кожен коміт — тепер вони додаються вручну"
+    }
+  },
+  {
     "version": "0.0.51",
     "date": "2026-08-20",
-    "message": "Drop parenthetical version-number references from changelog entry text"
+    "message": "Drop parenthetical version-number references from changelog entry text",
+    "translations": {
+      "ru": "Убраны ссылки на номер версии в скобках из текста записей журнала изменений",
+      "uk": "Прибрано посилання на номер версії в дужках з тексту записів журналу змін"
+    }
   },
   {
     "version": "0.0.50",
