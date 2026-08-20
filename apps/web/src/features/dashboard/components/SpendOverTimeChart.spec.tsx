@@ -57,7 +57,7 @@ describe("SpendOverTimeChart", () => {
       expect(lightContainer.querySelector(".recharts-area-curve")).toBeInTheDocument();
     });
     const lightStroke = lightContainer.querySelector(".recharts-area-curve")?.getAttribute("stroke");
-    expect(lightStroke).toBe("#2a78d6");
+    expect(lightStroke).toBe("#3730a3");
 
     localStorage.setItem("paytrack-theme", "dark");
     vi.resetModules();
@@ -67,7 +67,7 @@ describe("SpendOverTimeChart", () => {
       expect(darkContainer.querySelector(".recharts-area-curve")).toBeInTheDocument();
     });
     const darkStroke = darkContainer.querySelector(".recharts-area-curve")?.getAttribute("stroke");
-    expect(darkStroke).toBe("#3987e5");
+    expect(darkStroke).toBe("#818cf8");
 
     expect(lightStroke).not.toBe(darkStroke);
   });

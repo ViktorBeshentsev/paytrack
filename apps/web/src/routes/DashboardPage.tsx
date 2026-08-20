@@ -41,7 +41,7 @@ export function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-8">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
 
         {isOverBudget && monthlyBudget !== null && summary.data && (
@@ -75,7 +75,7 @@ export function DashboardPage() {
             <div className="flex flex-wrap gap-8">
               <div>
                 <p className="text-sm text-muted-foreground">{t("monthlySpend")}</p>
-                <p className="text-3xl font-semibold text-foreground">
+                <p className="text-4xl font-extrabold tabular-nums text-primary">
                   {summary.isLoading
                     ? "..."
                     : formatCurrency(summary.data?.totalMonthlySpend ?? 0, baseCurrency)}
@@ -94,7 +94,7 @@ export function DashboardPage() {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>{t("spendOverTimeTitle")}</CardTitle>

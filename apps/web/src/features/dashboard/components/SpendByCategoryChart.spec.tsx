@@ -51,7 +51,7 @@ describe("SpendByCategoryChart", () => {
       expect(lightContainer.querySelectorAll(".recharts-bar-rectangle path").length).toBeGreaterThan(0);
     });
     const lightFill = lightContainer.querySelector(".recharts-bar-rectangle path")?.getAttribute("fill");
-    expect(lightFill).toBe("#1c5cab");
+    expect(lightFill).toBe("#312e81");
 
     localStorage.setItem("paytrack-theme", "dark");
     vi.resetModules();
@@ -61,7 +61,7 @@ describe("SpendByCategoryChart", () => {
       expect(darkContainer.querySelectorAll(".recharts-bar-rectangle path").length).toBeGreaterThan(0);
     });
     const darkFill = darkContainer.querySelector(".recharts-bar-rectangle path")?.getAttribute("fill");
-    expect(darkFill).toBe("#9ec5f4");
+    expect(darkFill).toBe("#c7d2fe");
 
     expect(lightFill).not.toBe(darkFill);
   });

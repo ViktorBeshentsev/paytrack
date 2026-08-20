@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f8fafc;
+  --background: #fafafa;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
@@ -11,17 +11,17 @@
   --input: #cbd5e1;
   --muted: #f1f5f9;
   --muted-foreground: #64748b;
-  /* Fixed brand blue (matches Logo.tsx / SpendOverTimeChart.tsx's
-     SERIES_COLOR) rather than an inverted foreground/background, so the
-     primary button/badge/indicator reads as an intentional brand accent
+  /* Fixed brand indigo (matches Logo.tsx / the dashboard charts' SERIES_COLOR
+     ramp) rather than an inverted foreground/background, so the primary
+     button/badge/indicator/focus-ring reads as an intentional brand accent
      in both themes instead of flipping to a stark white pill in dark mode. */
-  --primary: #2a78d6;
+  --primary: #3730a3;
   --primary-foreground: #ffffff;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --success: #16a34a;
   --success-foreground: #ffffff;
-  --ring: #94a3b8;
+  --ring: #3730a3;
 }
 
 .dark {
@@ -33,13 +33,13 @@
   --input: #4a4a52;
   --muted: #27272a;
   --muted-foreground: #a1a1aa;
-  --primary: #3987e5;
-  --primary-foreground: #ffffff;
+  --primary: #818cf8;
+  --primary-foreground: #1e1b3a;
   --destructive: #e66767;
   --destructive-foreground: #1a1a19;
   --success: #4ade80;
   --success-foreground: #0d0d0d;
-  --ring: #52525b;
+  --ring: #818cf8;
 }
 
 @theme inline {
@@ -62,4 +62,13 @@
 
 body {
   @apply bg-background text-foreground antialiased;
+  font-family:
+    "Inter",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-feature-settings:
+    "cv11",
+    "ss01";
 }

@@ -13,8 +13,8 @@ import type { SpendByCategoryEntry } from "../types";
 // anchor flips (dataviz color-formula.md) — highest magnitude takes the
 // brightest step for legibility on the dark card, lowest recedes toward
 // (but stays a step lighter than) the dark surface so it doesn't vanish.
-const HUE_STEPS = ["#1c5cab", "#256abf", "#2a78d6", "#3987e5", "#5598e7", "#86b6ef", "#9ec5f4", "#b7d3f6"];
-const HUE_STEPS_DARK = ["#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5", "#2a78d6", "#256abf", "#1c5cab"];
+const HUE_STEPS = ["#312e81", "#3730a3", "#4338ca", "#4f46e5", "#6366f1", "#818cf8", "#a5b4fc", "#c7d2fe"];
+const HUE_STEPS_DARK = ["#c7d2fe", "#a5b4fc", "#818cf8", "#6366f1", "#4f46e5", "#4338ca", "#3730a3", "#312e81"];
 // Neutrals below are re-derived from the app's actual design tokens in
 // index.css (not an independent chart-only palette), so charts track the
 // same cool-slate ramp as the surrounding Card/CardTitle/CardDescription.
@@ -43,7 +43,7 @@ function ChartTooltip({
   if (!active || !payload?.length) return null;
   const entry = payload[0]!.payload;
   return (
-    <div className="rounded-md border border-border bg-card px-3 py-2 text-sm shadow-sm">
+    <div className="rounded-md border border-border bg-card px-3 py-2 text-sm">
       <div className="font-medium text-foreground">{entry.category}</div>
       <div className="text-muted-foreground">{formatCurrency(entry.totalSpend, currency)}</div>
     </div>
@@ -114,7 +114,7 @@ export function SpendByCategoryChart({
           width={yAxisWidth}
         />
         <Tooltip content={<ChartTooltip currency={currency} />} cursor={{ fill: cursorFill }} />
-        <Bar dataKey="totalSpend" radius={[0, 4, 4, 0]} maxBarSize={24}>
+        <Bar dataKey="totalSpend" radius={[0, 4, 4, 0]} maxBarSize={18}>
           {translatedData.map((entry, index) => (
             <Cell key={entry.category} fill={hueSteps[Math.min(index, hueSteps.length - 1)]} />
           ))}

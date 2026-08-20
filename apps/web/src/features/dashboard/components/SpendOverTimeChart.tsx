@@ -13,8 +13,8 @@ import { formatCurrency } from "@/lib/format";
 import i18n from "@/lib/i18n";
 import type { SpendOverTimePoint } from "../types";
 
-const SERIES_COLOR = "#2a78d6"; // dataviz palette categorical slot 1 (blue), light
-const SERIES_COLOR_DARK = "#3987e5"; // categorical slot 1, dark step
+const SERIES_COLOR = "#3730a3"; // --primary, light (indigo)
+const SERIES_COLOR_DARK = "#818cf8"; // --primary, dark
 // Neutrals below are re-derived from the app's actual design tokens in
 // index.css (not an independent chart-only palette), so charts track the
 // same cool-slate ramp as the surrounding Card/CardTitle/CardDescription.
@@ -50,7 +50,7 @@ function ChartTooltip({
   if (!active || !payload?.length) return null;
   const point = payload[0]!.payload;
   return (
-    <div className="rounded-md border border-border bg-card px-3 py-2 text-sm shadow-sm">
+    <div className="rounded-md border border-border bg-card px-3 py-2 text-sm">
       <div className="font-medium text-foreground">{formatMonth(point.month)}</div>
       <div className="text-muted-foreground">{formatCurrency(point.totalMonthlySpend, currency)}</div>
     </div>
@@ -123,7 +123,7 @@ export function SpendOverTimeChart({
           type="monotone"
           dataKey="totalMonthlySpend"
           stroke={seriesColor}
-          strokeWidth={2}
+          strokeWidth={1.5}
           fill="url(#spendOverTimeFill)"
           dot={false}
           activeDot={{ r: 4, fill: seriesColor, stroke: chartSurface, strokeWidth: 2 }}

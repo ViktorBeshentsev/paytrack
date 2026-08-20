@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.43",
+    "date": "2026-08-20",
+    "message": "Apply visual redesign: indigo palette, softened shadows, wider spacing"
+  },
+  {
     "version": "0.0.42",
     "date": "2026-08-20",
     "message": "Fix UAH FX conversion via NBU rate source; show honest null instead of fabricated 0"
