@@ -1,5 +1,8 @@
+import { useEffect } from "react";
 import { Route, Routes } from "react-router-dom";
+import i18n from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/auth-client";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { RegisterPage } from "@/features/auth/RegisterPage";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
@@ -17,6 +20,19 @@ export function App() {
   // on unauthenticated pages (login/register) too, not just once a
   // protected page happens to render.
   useTheme();
+
+  // Same "runs on every route" reasoning as `useTheme()` above. Before a
+  // session loads (or on /login, /register), `i18next-browser-languagedetector`'s
+  // browser-language guess (set up in `src/lib/i18n.ts`) stays in effect;
+  // once an authenticated user's session resolves, their saved `language`
+  // preference takes over.
+  const { data: session } = useSession();
+  const sessionLanguage = (session?.user as { language?: string } | undefined)?.language;
+  useEffect(() => {
+    if (sessionLanguage) {
+      void i18n.changeLanguage(sessionLanguage);
+    }
+  }, [sessionLanguage]);
 
   return (
     <Routes>

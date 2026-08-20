@@ -1,15 +1,18 @@
 import type { PropsWithChildren } from "react";
 import { Link } from "react-router-dom";
 import { Moon, Sun, User } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useSession } from "@/lib/auth-client";
 import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { NotificationsBell } from "@/features/notifications/components/NotificationsBell";
 import { BurgerMenu } from "./BurgerMenu";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
 
 /** Small round avatar in the header, linking to the profile page. */
 function HeaderAvatar() {
+  const { t } = useTranslation("common");
   const { data: session } = useSession();
   const image = session?.user?.image;
   const name = session?.user?.name;
@@ -18,7 +21,7 @@ function HeaderAvatar() {
     <Link
       to="/profile"
       className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-muted-foreground"
-      aria-label="Profile"
+      aria-label={t("nav.profile")}
     >
       {image ? (
         <img src={image} alt="" className="h-full w-full object-cover" />
@@ -41,6 +44,7 @@ function HeaderAvatar() {
  * links and Sign out live inside `BurgerMenu` instead.
  */
 export function AppShell({ children }: PropsWithChildren) {
+  const { t } = useTranslation("common");
   const { theme, toggleTheme } = useTheme();
 
   return (
@@ -61,11 +65,12 @@ export function AppShell({ children }: PropsWithChildren) {
           </div>
           <div className="flex items-center gap-3">
             <NotificationsBell />
+            <LanguageSwitcher />
             <Button
               variant="outline"
               size="sm"
               onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              aria-label={theme === "dark" ? t("nav.switchToLightTheme") : t("nav.switchToDarkTheme")}
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>

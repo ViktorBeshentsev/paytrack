@@ -1,0 +1,22 @@
+{
+  "paidOnNotInFuture": "The payment date must not be in the future.",
+  "customIntervalDaysRequired": "Enter an interval in days for a custom billing cycle.",
+  "trialEndDateRequiredForTrial": "Enter a trial end date for a trialing subscription.",
+  "trialEndDateOnlyForTrial": "A trial end date can only be set while the subscription is trialing.",
+  "trialEndDateNotBeforeToday": "The trial end date can't be before today.",
+  "nextRenewalNotBeforeTrialEnd": "The next renewal date can't be before the trial end date.",
+  "customIntervalDaysMustBePositive": "The interval must be greater than 0 days",
+  "nameRequired": "Name is required",
+  "priceMustBePositive": "Price must be greater than 0",
+  "amountMustBePositive": "Amount must be greater than 0",
+  "monthlyBudgetMustBePositive": "The budget must be greater than 0",
+  "unsupportedCurrency": "That currency isn't supported.",
+  "unsupportedLocale": "That language isn't supported.",
+  "profileUpdateRequiresAField": "Provide at least one field to update.",
+  "invalidEmailOrPassword": "Invalid email or password.",
+  "userAlreadyExists": "An account with this email already exists.",
+  "invalidEmail": "Enter a valid email address.",
+  "passwordTooShort": "Password is too short.",
+  "genericSignInFailed": "Failed to sign in.",
+  "genericRegisterFailed": "Failed to register."
+}

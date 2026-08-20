@@ -46,7 +46,11 @@ const subscriptionBaseShape = {
   price: z.coerce.number().positive("Price must be greater than 0"),
   currency: currencySchema,
   billingCycle: billingCycleSchema,
-  customIntervalDays: z.coerce.number().int().positive().optional(),
+  customIntervalDays: z.coerce
+    .number()
+    .int()
+    .positive("customIntervalDays must be greater than 0")
+    .optional(),
   category: subscriptionCategorySchema,
   // Plain ISO "YYYY-MM-DD" string — matches the HTML date input's value and
   // the Drizzle `date` column's string mode, so no Date <-> string

@@ -1,6 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
+// Initializes the global i18next instance (see `src/lib/i18n.ts`) so
+// `useTranslation()`/`t()` resolve real strings during tests instead of
+// warning about a missing instance. `en` is i18next's `fallbackLng`, and
+// jsdom's default `navigator.language` is also `en-US`, so no test language
+// override is needed here.
+import "@/lib/i18n";
 
 // @testing-library/react's auto-cleanup only self-registers when it detects
 // global test hooks (e.g. `globals: true`); this project's vitest config

@@ -1,0 +1,19 @@
+{
+  "save": "Save",
+  "saving": "Saving...",
+  "cancel": "Cancel",
+  "loading": "Loading...",
+  "edit": "Edit",
+  "delete": "Delete",
+  "close": "Close",
+  "confirm": "Confirm",
+  "nav": {
+    "subscriptions": "Subscriptions",
+    "settings": "Settings",
+    "menu": "Menu",
+    "profile": "Profile",
+    "signOut": "Sign out",
+    "switchToLightTheme": "Switch to light theme",
+    "switchToDarkTheme": "Switch to dark theme"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "paidOnNotInFuture": "Дата платежа не может быть в будущем.",
+  "customIntervalDaysRequired": "Укажите интервал в днях для произвольного цикла оплаты.",
+  "trialEndDateRequiredForTrial": "Укажите дату окончания пробного периода.",
+  "trialEndDateOnlyForTrial": "Дату окончания пробного периода можно указать только для подписки в пробном периоде.",
+  "trialEndDateNotBeforeToday": "Дата окончания пробного периода не может быть раньше сегодняшнего дня.",
+  "nextRenewalNotBeforeTrialEnd": "Дата следующего продления не может быть раньше окончания пробного периода.",
+  "customIntervalDaysMustBePositive": "Интервал должен быть больше 0 дней",
+  "nameRequired": "Название обязательно",
+  "priceMustBePositive": "Цена должна быть больше 0",
+  "amountMustBePositive": "Сумма должна быть больше 0",
+  "monthlyBudgetMustBePositive": "Бюджет должен быть больше 0",
+  "unsupportedCurrency": "Эта валюта не поддерживается.",
+  "unsupportedLocale": "Этот язык не поддерживается.",
+  "profileUpdateRequiresAField": "Укажите хотя бы одно поле для обновления.",
+  "invalidEmailOrPassword": "Неверный email или пароль.",
+  "userAlreadyExists": "Аккаунт с таким email уже существует.",
+  "invalidEmail": "Введите корректный email.",
+  "passwordTooShort": "Пароль слишком короткий.",
+  "genericSignInFailed": "Не удалось войти.",
+  "genericRegisterFailed": "Не удалось зарегистрироваться."
+}

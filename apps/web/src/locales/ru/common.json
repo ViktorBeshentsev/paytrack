@@ -1,0 +1,19 @@
+{
+  "save": "Сохранить",
+  "saving": "Сохранение...",
+  "cancel": "Отмена",
+  "loading": "Загрузка...",
+  "edit": "Изменить",
+  "delete": "Удалить",
+  "close": "Закрыть",
+  "confirm": "Подтвердить",
+  "nav": {
+    "subscriptions": "Подписки",
+    "settings": "Настройки",
+    "menu": "Меню",
+    "profile": "Профиль",
+    "signOut": "Выйти",
+    "switchToLightTheme": "Переключить на светлую тему",
+    "switchToDarkTheme": "Переключить на тёмную тему"
+  }
+}

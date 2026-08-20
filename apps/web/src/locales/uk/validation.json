@@ -1,0 +1,22 @@
+{
+  "paidOnNotInFuture": "Дата платежу не може бути в майбутньому.",
+  "customIntervalDaysRequired": "Вкажіть інтервал у днях для довільного циклу оплати.",
+  "trialEndDateRequiredForTrial": "Вкажіть дату завершення пробного періоду.",
+  "trialEndDateOnlyForTrial": "Дату завершення пробного періоду можна вказати лише для підписки в пробному періоді.",
+  "trialEndDateNotBeforeToday": "Дата завершення пробного періоду не може бути раніше за сьогодні.",
+  "nextRenewalNotBeforeTrialEnd": "Дата наступного продовження не може бути раніше за завершення пробного періоду.",
+  "customIntervalDaysMustBePositive": "Інтервал має бути більшим за 0 днів",
+  "nameRequired": "Назва обов'язкова",
+  "priceMustBePositive": "Ціна має бути більшою за 0",
+  "amountMustBePositive": "Сума має бути більшою за 0",
+  "monthlyBudgetMustBePositive": "Бюджет має бути більшим за 0",
+  "unsupportedCurrency": "Ця валюта не підтримується.",
+  "unsupportedLocale": "Ця мова не підтримується.",
+  "profileUpdateRequiresAField": "Вкажіть принаймні одне поле для оновлення.",
+  "invalidEmailOrPassword": "Невірний email або пароль.",
+  "userAlreadyExists": "Обліковий запис з таким email вже існує.",
+  "invalidEmail": "Введіть коректний email.",
+  "passwordTooShort": "Пароль занадто короткий.",
+  "genericSignInFailed": "Не вдалося увійти.",
+  "genericRegisterFailed": "Не вдалося зареєструватися."
+}
