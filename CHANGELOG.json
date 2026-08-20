@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.27",
+    "date": "2026-08-20",
+    "message": "Localize the login and register pages"
+  },
+  {
     "version": "0.0.26",
     "date": "2026-08-20",
     "message": "Localize app shell nav and changelog page"

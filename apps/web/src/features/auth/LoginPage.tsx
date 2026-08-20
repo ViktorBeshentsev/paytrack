@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { signIn } from "@/lib/auth-client";
+import { translateErrorMessage } from "@/lib/translate-error-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,6 +14,8 @@ import {
 } from "@/components/ui/card";
 
 export function LoginPage() {
+  const { t } = useTranslation("auth");
+  const { t: tValidation } = useTranslation("validation");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +28,10 @@ export function LoginPage() {
     const { error: signInError } = await signIn.email({ email, password });
     if (signInError) {
       setSubmitting(false);
-      setError(signInError.message ?? "Failed to sign in");
+      setError(
+        translateErrorMessage(signInError.message, tValidation) ??
+          tValidation("genericSignInFailed"),
+      );
       return;
     }
     // A client-side `navigate("/")` here races the shared session store:
@@ -39,28 +46,28 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Log in to Paytrack</CardTitle>
-          <CardDescription>Track your subscriptions in one place.</CardDescription>
+          <CardTitle>{t("loginTitle")}</CardTitle>
+          <CardDescription>{t("loginDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
             <Input
               type="email"
-              placeholder="Email"
+              placeholder={t("emailPlaceholder")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
             <Input
               type="password"
-              placeholder="Password"
+              placeholder={t("passwordPlaceholder")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={submitting}>
-              {submitting ? "Signing in..." : "Sign in"}
+              {submitting ? t("signingIn") : t("signIn")}
             </Button>
             <Button
               type="button"
@@ -69,13 +76,13 @@ export function LoginPage() {
                 signIn.social({ provider: "google", callbackURL: `${window.location.origin}/` })
               }
             >
-              Continue with Google
+              {t("continueWithGoogle")}
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-muted-foreground">
-            No account?{" "}
+            {t("noAccount")}{" "}
             <Link to="/register" className="font-medium text-foreground underline">
-              Register
+              {t("register")}
             </Link>
           </p>
         </CardContent>

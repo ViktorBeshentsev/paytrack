@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { signUp } from "@/lib/auth-client";
+import { translateErrorMessage } from "@/lib/translate-error-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,6 +14,8 @@ import {
 } from "@/components/ui/card";
 
 export function RegisterPage() {
+  const { t } = useTranslation("auth");
+  const { t: tValidation } = useTranslation("validation");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,7 +29,10 @@ export function RegisterPage() {
     const { error: signUpError } = await signUp.email({ email, password, name });
     if (signUpError) {
       setSubmitting(false);
-      setError(signUpError.message ?? "Failed to register");
+      setError(
+        translateErrorMessage(signUpError.message, tValidation) ??
+          tValidation("genericRegisterFailed"),
+      );
       return;
     }
     // See LoginPage for why a full navigation (not react-router's
@@ -38,28 +45,28 @@ export function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Create your account</CardTitle>
-          <CardDescription>Start tracking subscriptions for free.</CardDescription>
+          <CardTitle>{t("registerTitle")}</CardTitle>
+          <CardDescription>{t("registerDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
             <Input
               type="text"
-              placeholder="Name"
+              placeholder={t("namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
             <Input
               type="email"
-              placeholder="Email"
+              placeholder={t("emailPlaceholder")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
             <Input
               type="password"
-              placeholder="Password"
+              placeholder={t("passwordPlaceholder")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -67,13 +74,13 @@ export function RegisterPage() {
             />
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={submitting}>
-              {submitting ? "Creating account..." : "Create account"}
+              {submitting ? t("creatingAccount") : t("createAccount")}
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
+            {t("alreadyHaveAccount")}{" "}
             <Link to="/login" className="font-medium text-foreground underline">
-              Log in
+              {t("logIn")}
             </Link>
           </p>
         </CardContent>
