@@ -11,10 +11,15 @@ export const updateUserSchema = z
   .object({
     baseCurrency: currencySchema.optional(),
     image: z.string().max(2_000_000).nullable().optional(),
+    monthlyBudget: z.number().positive().nullable().optional(),
   })
-  .refine((data) => data.baseCurrency !== undefined || data.image !== undefined, {
-    message: "At least one of baseCurrency or image must be provided",
-  });
+  .refine(
+    (data) =>
+      data.baseCurrency !== undefined || data.image !== undefined || data.monthlyBudget !== undefined,
+    {
+      message: "At least one of baseCurrency, image or monthlyBudget must be provided",
+    },
+  );
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
 /** `GET /api/users/me` response. */
@@ -24,6 +29,7 @@ export interface UserProfile {
   image: string | null;
   createdAt: string;
   baseCurrency: string;
+  monthlyBudget: number | null;
   estimatedTotalSpent: number;
   activeSubscriptionCount: number;
 }

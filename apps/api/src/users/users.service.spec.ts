@@ -49,6 +49,7 @@ function makeUserRow(overrides: Partial<Record<string, unknown>> = {}) {
     emailVerified: true,
     image: null,
     baseCurrency: "EUR",
+    monthlyBudget: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -140,6 +141,22 @@ describe("UsersService", () => {
 
       expect(lastSetValues).toMatchObject({ baseCurrency: "JPY", image: "data:x" });
     });
+
+    it("sets monthlyBudget as a string for the numeric column", async () => {
+      db.update.mockReturnValue(chainable([makeUserRow({ monthlyBudget: "150.00" })]));
+
+      await service.updateProfile(USER_ID, { monthlyBudget: 150 });
+
+      expect(lastSetValues).toMatchObject({ monthlyBudget: "150" });
+    });
+
+    it("clears monthlyBudget by setting it to null", async () => {
+      db.update.mockReturnValue(chainable([makeUserRow({ monthlyBudget: null })]));
+
+      await service.updateProfile(USER_ID, { monthlyBudget: null });
+
+      expect(lastSetValues).toMatchObject({ monthlyBudget: null });
+    });
   });
 
   describe("getProfile", () => {
@@ -201,6 +218,22 @@ describe("UsersService", () => {
         image: "data:x",
         createdAt: createdAt.toISOString(),
       });
+    });
+
+    it("returns monthlyBudget as null when unset", async () => {
+      db.select.mockReturnValue(chainableSelect([makeUserRow({ monthlyBudget: null })]));
+
+      const result = await service.getProfile(USER_ID);
+
+      expect(result?.monthlyBudget).toBeNull();
+    });
+
+    it("converts the stored numeric monthlyBudget string to a number", async () => {
+      db.select.mockReturnValue(chainableSelect([makeUserRow({ monthlyBudget: "200.00" })]));
+
+      const result = await service.getProfile(USER_ID);
+
+      expect(result?.monthlyBudget).toBe(200);
     });
   });
 });

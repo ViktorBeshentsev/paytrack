@@ -2,6 +2,7 @@ import { Controller, Get, Param, Patch, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { AuthUser } from "../auth/session-auth.guard";
 import { CurrentUser } from "../auth/current-user.decorator";
+import { BudgetCheckProcessor } from "./budget-check.processor";
 import { ListNotificationsQueryDto } from "./notifications.dto";
 import { NotificationsService } from "./notifications.service";
 import { ReminderGenerationProcessor } from "./reminder-generation.processor";
@@ -12,6 +13,7 @@ export class NotificationsController {
   constructor(
     private readonly notificationsService: NotificationsService,
     private readonly reminderProcessor: ReminderGenerationProcessor,
+    private readonly budgetCheckProcessor: BudgetCheckProcessor,
   ) {}
 
   @Get()
@@ -37,6 +39,17 @@ export class NotificationsController {
   @Get("generate-now")
   async generateNow() {
     await this.reminderProcessor.triggerNow();
+    return { triggered: true };
+  }
+
+  /**
+   * Debug/dev endpoint: manually kicks the hourly budget-check job without
+   * waiting for the cron. Requires auth (no `@Public()`), same pattern as
+   * `generate-now` above.
+   */
+  @Get("check-budget-now")
+  async checkBudgetNow() {
+    await this.budgetCheckProcessor.triggerNow();
     return { triggered: true };
   }
 }

@@ -86,4 +86,67 @@ describe("SettingsPage", () => {
 
     expect(await screen.findByText("Failed to save. Please try again.")).toBeInTheDocument();
   });
+
+  describe("monthly budget", () => {
+    it("defaults the budget field to the session's monthlyBudget", () => {
+      renderWithRouter(<SettingsPage />);
+
+      expect(screen.getByLabelText("Monthly budget")).toHaveValue(null);
+    });
+
+    it("submits a positive budget and shows a saved confirmation", async () => {
+      const user = userEvent.setup();
+      vi.mocked(apiClient.patch).mockResolvedValue({ id: "user-1", monthlyBudget: 150 });
+
+      renderWithRouter(<SettingsPage />);
+
+      await user.type(screen.getByLabelText("Monthly budget"), "150");
+      await user.click(screen.getByRole("button", { name: "Save budget" }));
+
+      await waitFor(() =>
+        expect(apiClient.patch).toHaveBeenCalledWith("/api/users/me", { monthlyBudget: 150 }),
+      );
+      expect(await screen.findByText("Saved.")).toBeInTheDocument();
+    });
+
+    it("submits null when the budget field is cleared", async () => {
+      const user = userEvent.setup();
+      vi.mocked(apiClient.patch).mockResolvedValue({ id: "user-1", monthlyBudget: null });
+
+      renderWithRouter(<SettingsPage />);
+
+      await user.type(screen.getByLabelText("Monthly budget"), "150");
+      await user.clear(screen.getByLabelText("Monthly budget"));
+      await user.click(screen.getByRole("button", { name: "Save budget" }));
+
+      await waitFor(() =>
+        expect(apiClient.patch).toHaveBeenCalledWith("/api/users/me", { monthlyBudget: null }),
+      );
+      expect(await screen.findByText("Saved.")).toBeInTheDocument();
+    });
+
+    it("shows a validation error instead of submitting when the budget is not positive", async () => {
+      const user = userEvent.setup();
+
+      renderWithRouter(<SettingsPage />);
+
+      await user.type(screen.getByLabelText("Monthly budget"), "-5");
+      await user.click(screen.getByRole("button", { name: "Save budget" }));
+
+      expect(await screen.findByText(/expected number to be ?>0|greater than 0/i)).toBeInTheDocument();
+      expect(apiClient.patch).not.toHaveBeenCalled();
+    });
+
+    it("shows a failure message when the budget mutation errors", async () => {
+      const user = userEvent.setup();
+      vi.mocked(apiClient.patch).mockRejectedValue(new Error("network down"));
+
+      renderWithRouter(<SettingsPage />);
+
+      await user.type(screen.getByLabelText("Monthly budget"), "150");
+      await user.click(screen.getByRole("button", { name: "Save budget" }));
+
+      expect(await screen.findByText("Failed to save. Please try again.")).toBeInTheDocument();
+    });
+  });
 });

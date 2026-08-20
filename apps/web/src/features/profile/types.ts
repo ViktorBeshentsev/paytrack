@@ -5,6 +5,7 @@ export interface UserProfile {
   image: string | null;
   createdAt: string;
   baseCurrency: string;
+  monthlyBudget: number | null;
   estimatedTotalSpent: number;
   activeSubscriptionCount: number;
 }

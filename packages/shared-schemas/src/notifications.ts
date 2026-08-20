@@ -4,6 +4,7 @@ export const NOTIFICATION_TYPES = [
   "renewal_upcoming",
   "renewal_today",
   "trial_ending",
+  "budget_exceeded",
 ] as const;
 export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;

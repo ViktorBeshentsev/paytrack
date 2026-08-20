@@ -8,6 +8,7 @@ import type { UserProfile } from "@paytrack/shared-schemas";
 export interface UpdateProfileInput {
   baseCurrency?: string;
   image?: string | null;
+  monthlyBudget?: number | null;
 }
 
 /** Inclusive months elapsed since `createdAt` (min 1) — "joined this month" counts as 1. */
@@ -31,6 +32,9 @@ export class UsersService {
     const values: Record<string, unknown> = { updatedAt: new Date() };
     if (input.baseCurrency !== undefined) values.baseCurrency = input.baseCurrency;
     if (input.image !== undefined) values.image = input.image;
+    if (input.monthlyBudget !== undefined) {
+      values.monthlyBudget = input.monthlyBudget === null ? null : input.monthlyBudget.toString();
+    }
 
     const [updated] = await this.db.update(user).set(values).where(eq(user.id, userId)).returning();
 
@@ -50,6 +54,7 @@ export class UsersService {
       image: row.image,
       createdAt: row.createdAt.toISOString(),
       baseCurrency: row.baseCurrency,
+      monthlyBudget: row.monthlyBudget === null ? null : Number(row.monthlyBudget),
       estimatedTotalSpent: summary.totalMonthlySpend * months,
       activeSubscriptionCount: summary.activeSubscriptionCount,
     };

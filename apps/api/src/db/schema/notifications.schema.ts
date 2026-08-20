@@ -7,6 +7,7 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "renewal_upcoming",
   "renewal_today",
   "trial_ending",
+  "budget_exceeded",
 ]);
 
 /**
@@ -16,6 +17,10 @@ export const notificationTypeEnum = pgEnum("notification_type", [
  * runs happens in application logic (see the processor), not via a DB
  * constraint, since the same subscription legitimately gets multiple
  * `renewal_upcoming` rows over its lifetime (one per threshold crossed).
+ *
+ * `subscriptionId` is nullable because `budget_exceeded` notifications
+ * (generated hourly by `notifications/budget-check.processor.ts`) are
+ * user-level, not tied to any single subscription.
  */
 export const notifications = pgTable(
   "notifications",
@@ -26,9 +31,9 @@ export const notifications = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    subscriptionId: uuid("subscription_id")
-      .notNull()
-      .references(() => subscriptions.id, { onDelete: "cascade" }),
+    subscriptionId: uuid("subscription_id").references(() => subscriptions.id, {
+      onDelete: "cascade",
+    }),
     type: notificationTypeEnum("type").notNull(),
     message: text("message").notNull(),
     readAt: timestamp("read_at"),

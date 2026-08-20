@@ -21,6 +21,7 @@ function makeProfile(overrides: Partial<UserProfile> = {}): UserProfile {
     image: null,
     createdAt: "2025-01-15T00:00:00.000Z",
     baseCurrency: "USD",
+    monthlyBudget: null,
     estimatedTotalSpent: 123.4,
     activeSubscriptionCount: 4,
     ...overrides,

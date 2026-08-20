@@ -1,4 +1,4 @@
-import { BellRing, CalendarClock, Hourglass, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarClock, Hourglass, Wallet, type LucideIcon } from "lucide-react";
 import type { NotificationType } from "@paytrack/shared-schemas";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ const NOTIFICATION_ICONS: Record<NotificationType, LucideIcon> = {
   renewal_upcoming: CalendarClock,
   renewal_today: BellRing,
   trial_ending: Hourglass,
+  budget_exceeded: Wallet,
 };
 
 function formatRelativeTime(iso: string): string {

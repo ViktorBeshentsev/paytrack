@@ -1,15 +1,29 @@
-import { useState } from "react";
-import { CURRENCIES, type Currency } from "@paytrack/shared-schemas";
+import { useEffect, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { CURRENCIES, updateUserSchema, type Currency } from "@paytrack/shared-schemas";
 import { useSession } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppShell } from "@/components/layout/AppShell";
 import { useUpdateBaseCurrency } from "../hooks/useUpdateBaseCurrency";
+import { useUpdateMonthlyBudget } from "../hooks/useUpdateMonthlyBudget";
+
+// Reuses the field schema straight off `updateUserSchema` rather than
+// redefining the positive/nullable validation locally — `.pick()` isn't
+// available on a refined object schema in Zod 4, but the field schema itself
+// is still reachable via `.shape`.
+const budgetFormSchema = z.object({ monthlyBudget: updateUserSchema.shape.monthlyBudget });
+type BudgetFormValues = z.infer<typeof budgetFormSchema>;
 
 export function SettingsPage() {
   const { data: session } = useSession();
-  const sessionUser = session?.user as { baseCurrency?: string } | undefined;
+  const sessionUser = session?.user as
+    | { baseCurrency?: string; monthlyBudget?: number | null }
+    | undefined;
   const [baseCurrency, setBaseCurrency] = useState<Currency>(
     (sessionUser?.baseCurrency as Currency) ?? "USD",
   );
@@ -20,6 +34,29 @@ export function SettingsPage() {
     e.preventDefault();
     setSaved(false);
     mutation.mutate(baseCurrency, { onSuccess: () => setSaved(true) });
+  }
+
+  const [budgetSaved, setBudgetSaved] = useState(false);
+  const budgetMutation = useUpdateMonthlyBudget();
+  const {
+    register: registerBudget,
+    handleSubmit: handleBudgetSubmit,
+    watch: watchBudget,
+    formState: { errors: budgetErrors },
+  } = useForm<BudgetFormValues>({
+    resolver: zodResolver(budgetFormSchema),
+    defaultValues: { monthlyBudget: sessionUser?.monthlyBudget ?? null },
+  });
+
+  const watchedBudget = watchBudget("monthlyBudget");
+  useEffect(() => {
+    setBudgetSaved(false);
+    // Only clear the "Saved." confirmation when the user actually edits the
+    // field again — not relevant on first mount, but harmless either way.
+  }, [watchedBudget]);
+
+  function onBudgetSubmit(values: BudgetFormValues) {
+    budgetMutation.mutate(values.monthlyBudget ?? null, { onSuccess: () => setBudgetSaved(true) });
   }
 
   return (
@@ -54,6 +91,40 @@ export function SettingsPage() {
               {saved && <p className="text-sm text-emerald-600">Saved.</p>}
               <Button type="submit" disabled={mutation.isPending}>
                 {mutation.isPending ? "Saving..." : "Save"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Monthly budget</CardTitle>
+            <CardDescription>
+              Get warned on the dashboard when your monthly spend reaches this amount. Leave empty
+              to remove the budget.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="flex flex-col gap-3" onSubmit={handleBudgetSubmit(onBudgetSubmit)}>
+              <Input
+                type="number"
+                step="0.01"
+                placeholder="No budget set"
+                aria-label="Monthly budget"
+                {...registerBudget("monthlyBudget", {
+                  setValueAs: (value: string) =>
+                    value === "" || value === null || value === undefined ? null : Number(value),
+                })}
+              />
+              {budgetErrors.monthlyBudget && (
+                <p className="text-sm text-destructive">{budgetErrors.monthlyBudget.message}</p>
+              )}
+              {budgetMutation.isError && (
+                <p className="text-sm text-destructive">Failed to save. Please try again.</p>
+              )}
+              {budgetSaved && <p className="text-sm text-emerald-600">Saved.</p>}
+              <Button type="submit" disabled={budgetMutation.isPending}>
+                {budgetMutation.isPending ? "Saving budget..." : "Save budget"}
               </Button>
             </form>
           </CardContent>
