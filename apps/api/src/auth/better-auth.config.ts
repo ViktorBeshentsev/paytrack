@@ -70,6 +70,11 @@ export async function createAuth(db: DrizzleDb, env: BetterAuthEnv) {
           defaultValue: "USD",
           input: true,
         },
+        monthlyBudget: {
+          type: "number",
+          required: false,
+          input: true,
+        },
       },
     },
     advanced: {

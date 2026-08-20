@@ -1,0 +1,37 @@
+[
+  {
+    "version": "0.0.11",
+    "date": "2026-08-20",
+    "message": "Add Sentry error tracking (backend + frontend)"
+  },
+  {
+    "version": "0.0.10",
+    "date": "2026-08-20",
+    "message": "Made button colors more consistent between light and dark mode."
+  },
+  {
+    "version": "0.0.9",
+    "date": "2026-08-19",
+    "message": "Fixed the notifications menu getting cut off on some phone screens."
+  },
+  {
+    "version": "0.0.8",
+    "date": "2026-08-19",
+    "message": "Improved the app's layout on phones and small screens."
+  },
+  {
+    "version": "0.0.6",
+    "date": "2026-08-19",
+    "message": "Moved the version number to the top of the page for easier access."
+  },
+  {
+    "version": "0.0.5",
+    "date": "2026-08-19",
+    "message": "Paytrack is now live and accessible online."
+  },
+  {
+    "version": "0.0.1",
+    "date": "2026-08-19",
+    "message": "Added an app version number, now visible in the app."
+  }
+]

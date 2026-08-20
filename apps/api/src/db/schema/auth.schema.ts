@@ -1,10 +1,18 @@
-import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 /**
  * Better Auth's Drizzle schema, hand-written to the standard shape Better
  * Auth expects (see https://www.better-auth.com/docs/adapters/drizzle).
  * `user.baseCurrency` is a custom `additionalFields` column (see
- * `auth/better-auth.config.ts`), defaulted to USD.
+ * `auth/better-auth.config.ts`), defaulted to USD. `user.monthlyBudget` is
+ * another custom `additionalFields` column, nullable — null means "no
+ * budget set" (used by the budget-cap-alerts feature).
  *
  * If/when `npx @better-auth/cli generate` runs cleanly in this environment
  * against `better-auth.config.ts`, its output can replace this file —
@@ -18,6 +26,7 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   baseCurrency: text("base_currency").notNull().default("USD"),
+  monthlyBudget: numeric("monthly_budget", { precision: 12, scale: 2 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
