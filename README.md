@@ -41,7 +41,7 @@ pnpm --filter api dev
 pnpm --filter web dev
 ```
 
-Either way, running `pnpm install` also activates repo-managed git hooks (`.githooks/`, wired up via `core.hooksPath`): `pre-commit` auto-bumps the app's version on every commit, and `commit-msg` records that commit's message as a `CHANGELOG.json` entry — both with zero manual file-editing. The current version (linking to a `/changelog` page listing every recorded update) is shown in the web app's header.
+Either way, running `pnpm install` also activates repo-managed git hooks (`.githooks/`, wired up via `core.hooksPath`): `pre-commit` auto-bumps the app's version on every commit, and `post-commit` records that commit's message as a `CHANGELOG.json` entry and folds it into the same commit via `--amend` — both with zero manual file-editing. The current version (linking to a `/changelog` page listing every recorded update) is shown in the web app's header.
 
 ## Deploy
 

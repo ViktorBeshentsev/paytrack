@@ -1,0 +1,27 @@
+#!/bin/sh
+# Records a CHANGELOG.json entry for the commit that was just made (see
+# scripts/append-changelog.js), then folds it into that same commit via
+# `--amend`. This has to be a post-commit + amend, not a commit-msg hook:
+# by the time commit-msg runs, git has already fixed the tree that becomes
+# the commit, so a commit-msg-staged file only ever lands in the *next*
+# commit, not this one — invisible in a live working tree (the file is
+# still written to disk immediately) but a real desync in the commit's own
+# snapshot, which is exactly what a fresh deploy checkout reads.
+#
+# `--no-verify` on the amend is required: it skips pre-commit (so the
+# version isn't bumped a second time). It does NOT skip post-commit, so
+# this hook runs again for the amend — that's fine by design: the second
+# run computes the identical entry, `git add` stages no real change, and
+# the `git diff --cached --quiet` check below exits before attempting
+# another amend, terminating the recursion.
+set -e
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+node "$REPO_ROOT/scripts/append-changelog.js"
+git add "$REPO_ROOT/CHANGELOG.json"
+
+if git diff --cached --quiet -- "$REPO_ROOT/CHANGELOG.json"; then
+  exit 0
+fi
+
+git commit --amend --no-edit --no-verify -q

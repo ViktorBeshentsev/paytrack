@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.16",
+    "date": "2026-08-20",
+    "message": "Fix version/changelog desync by folding the changelog update into the same commit"
+  },
+  {
+    "version": "0.0.15",
+    "date": "2026-08-20",
+    "message": "Fix charts not updating on theme toggle"
+  },
+  {
     "version": "0.0.14",
     "date": "2026-08-20",
     "message": "Fix Docker builds missing CHANGELOG.json"
