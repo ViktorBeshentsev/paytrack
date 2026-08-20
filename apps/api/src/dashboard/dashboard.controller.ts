@@ -33,9 +33,4 @@ export class DashboardController {
   getUpcomingRenewals(@CurrentUser() user: AuthUser, @Query("days") days?: string) {
     return this.dashboardService.getUpcomingRenewals(user!.id, parseIntWithDefault(days, 30));
   }
-
-  @Get("duplicate-subscriptions")
-  getDuplicateSubscriptions(@CurrentUser() user: AuthUser) {
-    return this.dashboardService.getDuplicateSubscriptions(user!.id);
-  }
 }

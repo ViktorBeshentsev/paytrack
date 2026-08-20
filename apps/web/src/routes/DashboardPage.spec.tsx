@@ -45,8 +45,7 @@ function mockDashboardApi({
       path === "/api/dashboard/spend-over-time" ||
       path === "/api/dashboard/spend-by-category" ||
       path === "/api/dashboard/spend-by-billing-cycle" ||
-      path === "/api/dashboard/upcoming-renewals" ||
-      path === "/api/dashboard/duplicate-subscriptions"
+      path === "/api/dashboard/upcoming-renewals"
     ) {
       return Promise.resolve([]);
     }

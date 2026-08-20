@@ -5,7 +5,7 @@ import i18n from "@/lib/i18n";
  * `Intl.NumberFormat(undefined, { style: "currency", ... })` /
  * `toLocaleDateString(undefined, ...)` pattern duplicated across
  * `SubscriptionsListPage.tsx`,
- * `DuplicateSubscriptionsCard.tsx`, `SpendByCategoryChart.tsx`,
+ * `SpendByCategoryChart.tsx`,
  * `SpendOverTimeChart.tsx`, `UpcomingRenewalsTable.tsx`, `ProfilePage.tsx`
  * and `DashboardPage.tsx`. Passing `i18n.language` explicitly (instead of
  * `undefined`, which defers to the browser's locale) means these follow the

@@ -28,7 +28,5 @@
   "tableName": "Name",
   "tableCategory": "Category",
   "tableRenews": "Renews",
-  "tablePrice": "Price",
-  "duplicateSubscriptionsTitle": "Possible duplicate subscriptions",
-  "duplicateSubscriptionsError": "Failed to load duplicate subscriptions."
+  "tablePrice": "Price"
 }

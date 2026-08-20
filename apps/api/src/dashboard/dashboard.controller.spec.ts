@@ -18,7 +18,6 @@ describe("DashboardController", () => {
     getSpendOverTime: ReturnType<typeof vi.fn>;
     getSpendByCategory: ReturnType<typeof vi.fn>;
     getUpcomingRenewals: ReturnType<typeof vi.fn>;
-    getDuplicateSubscriptions: ReturnType<typeof vi.fn>;
   };
   let controller: DashboardController;
 
@@ -28,7 +27,6 @@ describe("DashboardController", () => {
       getSpendOverTime: vi.fn().mockResolvedValue([]),
       getSpendByCategory: vi.fn().mockResolvedValue([]),
       getUpcomingRenewals: vi.fn().mockResolvedValue([]),
-      getDuplicateSubscriptions: vi.fn().mockResolvedValue([]),
     };
     controller = new DashboardController(service as unknown as DashboardService);
   });
@@ -84,10 +82,5 @@ describe("DashboardController", () => {
   it("falls back to the default days value for invalid input", async () => {
     await controller.getUpcomingRenewals(USER, "abc");
     expect(service.getUpcomingRenewals).toHaveBeenCalledWith(USER.id, 30);
-  });
-
-  it("scopes duplicate-subscriptions to the current user", async () => {
-    await controller.getDuplicateSubscriptions(USER);
-    expect(service.getDuplicateSubscriptions).toHaveBeenCalledWith(USER.id);
   });
 });

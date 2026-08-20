@@ -6,7 +6,7 @@
  * Nest's DI container) is sufficient coverage without the overhead of full
  * HTTP + Better Auth sessions.
  */
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import type { CreateSubscriptionInput } from "@paytrack/shared-schemas";
 import { and, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -89,6 +89,54 @@ describe("SubscriptionsService (integration)", () => {
       expect(row?.category).toBe("entertainment");
       expect(row?.nextRenewalDate).toBe("2026-09-01");
       expect(row?.status).toBe("active");
+    });
+
+    it("throws ConflictException creating a subscription whose name matches an active one's (case/whitespace-insensitive)", async () => {
+      const userId = await insertTestUser(integration.db);
+      await createSubscription(service, userId, makeCreateInput({ name: "Netflix" }));
+
+      await expect(
+        service.create(userId, makeCreateInput({ name: "  netflix " })),
+      ).rejects.toThrow(ConflictException);
+
+      const rows = await integration.db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.userId, userId));
+      expect(rows).toHaveLength(1);
+    });
+
+    it("throws ConflictException creating a subscription whose name matches a trial one's", async () => {
+      const userId = await insertTestUser(integration.db);
+      await createSubscription(
+        service,
+        userId,
+        makeCreateInput({ name: "Netflix", status: "trial", trialEndDate: "2026-12-31" }),
+      );
+
+      await expect(
+        service.create(userId, makeCreateInput({ name: "Netflix" })),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it("allows creating a subscription whose name matches a paused one's — re-subscribing isn't a duplicate", async () => {
+      const userId = await insertTestUser(integration.db);
+      const first = await createSubscription(service, userId, makeCreateInput({ name: "Netflix" }));
+      await service.update(userId, first.id, { status: "paused" });
+
+      const second = await createSubscription(service, userId, makeCreateInput({ name: "Netflix" }));
+
+      expect(second.name).toBe("Netflix");
+    });
+
+    it("does not block a different user creating a subscription with the same name", async () => {
+      const userA = await insertTestUser(integration.db);
+      const userB = await insertTestUser(integration.db);
+      await createSubscription(service, userA, makeCreateInput({ name: "Netflix" }));
+
+      const created = await createSubscription(service, userB, makeCreateInput({ name: "Netflix" }));
+
+      expect(created.name).toBe("Netflix");
     });
   });
 

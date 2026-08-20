@@ -1,11 +1,17 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import type {
   CreateSubscriptionInput,
   ListSubscriptionsQuery,
   SubscriptionStatus,
   UpdateSubscriptionInput,
 } from "@paytrack/shared-schemas";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { toCsv } from "../common/csv.util";
 import { DRIZZLE, type DrizzleDb } from "../db/drizzle.module";
 import { subscriptions } from "../db/schema";
@@ -100,7 +106,34 @@ export class SubscriptionsService {
     return subscription;
   }
 
+  /**
+   * Hard-blocks creating a subscription whose name matches (trimmed,
+   * case-insensitive) one the user already has active or on trial — rather
+   * than only warning about likely duplicates after the fact, this stops
+   * the accidental re-add before it happens. Paused/cancelled/archived
+   * subscriptions don't count: re-subscribing to something you'd stopped
+   * is a legitimate, common case, not a duplicate.
+   */
+  private async assertNoDuplicateActiveSubscription(userId: string, name: string): Promise<void> {
+    const normalizedName = name.trim().toLowerCase();
+    const active = await this.db
+      .select()
+      .from(subscriptions)
+      .where(
+        and(eq(subscriptions.userId, userId), inArray(subscriptions.status, ["active", "trial"])),
+      );
+
+    const isDuplicate = active.some((sub) => sub.name.trim().toLowerCase() === normalizedName);
+    if (isDuplicate) {
+      throw new ConflictException(
+        `An active or trial subscription named "${name.trim()}" already exists`,
+      );
+    }
+  }
+
   async create(userId: string, input: CreateSubscriptionInput) {
+    await this.assertNoDuplicateActiveSubscription(userId, input.name);
+
     const [created] = await this.db
       .insert(subscriptions)
       .values({

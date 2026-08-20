@@ -14,11 +14,9 @@ import { useDashboardSummary } from "@/features/dashboard/hooks/useDashboardSumm
 import { useSpendOverTime } from "@/features/dashboard/hooks/useSpendOverTime";
 import { useSpendByCategory } from "@/features/dashboard/hooks/useSpendByCategory";
 import { useUpcomingRenewals } from "@/features/dashboard/hooks/useUpcomingRenewals";
-import { useDuplicateSubscriptions } from "@/features/dashboard/hooks/useDuplicateSubscriptions";
 import { SpendOverTimeChart } from "@/features/dashboard/components/SpendOverTimeChart";
 import { SpendByCategoryChart } from "@/features/dashboard/components/SpendByCategoryChart";
 import { UpcomingRenewalsTable } from "@/features/dashboard/components/UpcomingRenewalsTable";
-import { DuplicateSubscriptionsCard } from "@/features/dashboard/components/DuplicateSubscriptionsCard";
 
 export function DashboardPage() {
   const { t } = useTranslation("dashboard");
@@ -30,7 +28,6 @@ export function DashboardPage() {
   const [spendByCategoryMonths, setSpendByCategoryMonths] = useState(12);
   const spendByCategory = useSpendByCategory(spendByCategoryMonths);
   const upcomingRenewals = useUpcomingRenewals(30);
-  const duplicateSubscriptions = useDuplicateSubscriptions();
 
   const baseCurrency = summary.data?.baseCurrency ?? "USD";
   const monthlyBudget = profile.data?.monthlyBudget ?? null;
@@ -165,12 +162,6 @@ export function DashboardPage() {
             )}
           </CardContent>
         </Card>
-
-        <DuplicateSubscriptionsCard
-          groups={duplicateSubscriptions.data ?? []}
-          isLoading={duplicateSubscriptions.isLoading}
-          isError={duplicateSubscriptions.isError}
-        />
       </div>
     </AppShell>
   );

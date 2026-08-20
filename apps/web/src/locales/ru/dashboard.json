@@ -28,7 +28,5 @@
   "tableName": "Название",
   "tableCategory": "Категория",
   "tableRenews": "Продление",
-  "tablePrice": "Цена",
-  "duplicateSubscriptionsTitle": "Возможные дублирующиеся подписки",
-  "duplicateSubscriptionsError": "Не удалось загрузить дублирующиеся подписки."
+  "tablePrice": "Цена"
 }

@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { DRIZZLE, type DrizzleDb } from "../db/drizzle.module";
-import { knownServices, subscriptions, user, type Subscription } from "../db/schema";
+import { subscriptions, user, type Subscription } from "../db/schema";
 import { FxRatesService } from "../fx-rates/fx-rates.service";
 
 export interface DashboardSummary {
@@ -30,23 +30,6 @@ export interface UpcomingRenewal {
   billingCycle: Subscription["billingCycle"];
   nextRenewalDate: string;
   category: string;
-}
-
-export interface DuplicateSubscriptionMember {
-  id: string;
-  name: string;
-  price: number;
-  currency: string;
-  billingCycle: Subscription["billingCycle"];
-}
-
-export interface DuplicateSubscriptionGroup {
-  /** Matched known-service id, or `null` when grouped by name+category fallback. */
-  knownServiceId: string | null;
-  /** The known service's canonical name, or the (first-seen) subscription name when unmatched. */
-  label: string;
-  category: string;
-  subscriptions: DuplicateSubscriptionMember[];
 }
 
 /**
@@ -153,15 +136,6 @@ export class DashboardService {
    * of it. So this scopes to `active` + `trial`, deliberately not reusing
    * `getActiveSubscriptions()`.
    */
-  private async getDuplicateCandidateSubscriptions(userId: string): Promise<Subscription[]> {
-    return this.db
-      .select()
-      .from(subscriptions)
-      .where(
-        and(eq(subscriptions.userId, userId), inArray(subscriptions.status, ["active", "trial"])),
-      );
-  }
-
   /** Converts a subscription's price to `baseCurrency` and normalizes it to a monthly equivalent. */
   private async monthlyEquivalent(sub: Subscription, baseCurrency: string): Promise<number> {
     const converted = await this.convertOrZero(Number(sub.price), sub.currency, baseCurrency);
@@ -264,60 +238,5 @@ export class DashboardService {
     );
 
     return results.sort((a, b) => a.nextRenewalDate.localeCompare(b.nextRenewalDate));
-  }
-
-  /**
-   * Detects likely duplicate subscriptions: two or more of the user's
-   * active/trial subscriptions that resolve to the same known service (see
-   * `KnownServicesService` / the `known_services` catalog), matched by
-   * case-insensitive exact name — reusing that catalog rather than adding
-   * new fuzzy-matching logic. Subscriptions whose name doesn't match any
-   * known service fall back to grouping by normalized (trimmed,
-   * case-insensitive) name + category, so two independently-typed "Netflix"
-   * entries still group even before/without a catalog entry existing.
-   * Groups of size 1 (no duplicate found) are dropped from the result.
-   */
-  async getDuplicateSubscriptions(userId: string): Promise<DuplicateSubscriptionGroup[]> {
-    const candidates = await this.getDuplicateCandidateSubscriptions(userId);
-    if (candidates.length === 0) {
-      return [];
-    }
-
-    const catalog = await this.db.select().from(knownServices);
-    const catalogByLowerName = new Map(catalog.map((row) => [row.name.trim().toLowerCase(), row]));
-
-    const groups = new Map<string, DuplicateSubscriptionGroup>();
-
-    for (const sub of candidates) {
-      const normalizedName = sub.name.trim().toLowerCase();
-      const matched = catalogByLowerName.get(normalizedName);
-      const groupKey = matched
-        ? `known:${matched.id}`
-        : `fallback:${normalizedName}|${sub.category.trim().toLowerCase()}`;
-
-      const member: DuplicateSubscriptionMember = {
-        id: sub.id,
-        name: sub.name,
-        price: Number(sub.price),
-        currency: sub.currency,
-        billingCycle: sub.billingCycle,
-      };
-
-      const existing = groups.get(groupKey);
-      if (existing) {
-        existing.subscriptions.push(member);
-      } else {
-        groups.set(groupKey, {
-          knownServiceId: matched?.id ?? null,
-          label: matched?.name ?? sub.name,
-          category: matched?.category ?? sub.category,
-          subscriptions: [member],
-        });
-      }
-    }
-
-    return [...groups.values()]
-      .filter((group) => group.subscriptions.length > 1)
-      .sort((a, b) => b.subscriptions.length - a.subscriptions.length);
   }
 }

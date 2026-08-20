@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.46",
+    "date": "2026-08-20",
+    "message": "Remove passive duplicate-subscriptions dashboard card; hard-block duplicates at creation instead"
+  },
+  {
     "version": "0.0.45",
     "date": "2026-08-20",
     "message": "Fix stale E2E test: subscriptions CRUD flow used the removed hard-delete UI"

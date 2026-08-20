@@ -26,18 +26,3 @@ export interface UpcomingRenewal {
   nextRenewalDate: string;
   category: string;
 }
-
-export interface DuplicateSubscriptionMember {
-  id: string;
-  name: string;
-  price: number;
-  currency: string;
-  billingCycle: string;
-}
-
-export interface DuplicateSubscriptionGroup {
-  knownServiceId: string | null;
-  label: string;
-  category: string;
-  subscriptions: DuplicateSubscriptionMember[];
-}

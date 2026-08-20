@@ -28,7 +28,5 @@
   "tableName": "Назва",
   "tableCategory": "Категорія",
   "tableRenews": "Поновлення",
-  "tablePrice": "Ціна",
-  "duplicateSubscriptionsTitle": "Можливі дублікати підписок",
-  "duplicateSubscriptionsError": "Не вдалося завантажити дублікати підписок."
+  "tablePrice": "Ціна"
 }

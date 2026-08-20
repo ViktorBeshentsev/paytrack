@@ -1,7 +1,9 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import type { CreateSubscriptionInput, UpdateSubscriptionInput } from "@paytrack/shared-schemas";
+import { and, eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DrizzleDb } from "../db/drizzle.module";
+import { subscriptions } from "../db/schema";
 import { SubscriptionsService } from "./subscriptions.service";
 
 /**
@@ -138,6 +140,7 @@ describe("SubscriptionsService", () => {
       nextRenewalDate: "2026-09-15",
       status: "active",
     };
+    db.select.mockReturnValue(chainable([]));
     const created = makeRow({ name: "Spotify", price: "9.99" });
     db.insert.mockReturnValue(chainable([created]));
 
@@ -145,6 +148,63 @@ describe("SubscriptionsService", () => {
 
     expect(db.insert).toHaveBeenCalledTimes(1);
     expect(result).toEqual(created);
+  });
+
+  describe("duplicate-name guard on create", () => {
+    const input: CreateSubscriptionInput = {
+      name: "Netflix",
+      price: 15.99,
+      currency: "USD",
+      billingCycle: "monthly",
+      category: "entertainment",
+      nextRenewalDate: "2026-09-15",
+      status: "active",
+    };
+
+    it("throws ConflictException creating a subscription matching an active one's name (case/whitespace-insensitive)", async () => {
+      const whereCalls: unknown[] = [];
+      db.select.mockReturnValue(
+        chainable([makeRow({ name: "  netflix ", status: "active" })], undefined, whereCalls),
+      );
+
+      await expect(service.create(USER_ID, input)).rejects.toThrow(ConflictException);
+      expect(db.insert).not.toHaveBeenCalled();
+      // The duplicate check must be scoped to this user, not a global name check.
+      expect(whereCalls[0]).toEqual(
+        and(eq(subscriptions.userId, USER_ID), inArray(subscriptions.status, ["active", "trial"])),
+      );
+    });
+
+    it("throws ConflictException creating a subscription matching a trial one's name", async () => {
+      db.select.mockReturnValue(chainable([makeRow({ name: "Netflix", status: "trial" })]));
+
+      await expect(service.create(USER_ID, input)).rejects.toThrow(ConflictException);
+      expect(db.insert).not.toHaveBeenCalled();
+    });
+
+    it("allows creating a subscription matching a paused/cancelled/archived one's name — re-subscribing isn't a duplicate", async () => {
+      // The real query filters to status IN (active, trial) in SQL, so a
+      // paused/cancelled/archived row with the same name never comes back
+      // from it in the first place — simulate that here with an empty list
+      // rather than a filtered-in-JS paused row.
+      db.select.mockReturnValue(chainable([]));
+      const created = makeRow({ name: "Netflix" });
+      db.insert.mockReturnValue(chainable([created]));
+
+      const result = await service.create(USER_ID, input);
+
+      expect(result).toEqual(created);
+    });
+
+    it("allows creating a subscription with a different name", async () => {
+      db.select.mockReturnValue(chainable([makeRow({ name: "Spotify", status: "active" })]));
+      const created = makeRow({ name: "Netflix" });
+      db.insert.mockReturnValue(chainable([created]));
+
+      const result = await service.create(USER_ID, input);
+
+      expect(result).toEqual(created);
+    });
   });
 
   it("returns a single subscription owned by the user", async () => {
