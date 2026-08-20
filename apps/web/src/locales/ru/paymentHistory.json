@@ -1,0 +1,26 @@
+{
+  "logPayment": {
+    "title": "Записать платёж",
+    "amountLabel": "Сумма",
+    "currencyLabel": "Валюта",
+    "paidOnLabel": "Дата оплаты",
+    "statusLabel": "Статус",
+    "notesLabel": "Заметки",
+    "cancel": "Отмена",
+    "saving": "Сохранение...",
+    "submit": "Записать платёж"
+  },
+  "status": {
+    "paid": "оплачен",
+    "failed": "не выполнен",
+    "refunded": "возврат"
+  },
+  "deletePaymentAriaLabel": "Удалить платёж",
+  "deleteDialog": {
+    "title": "Удалить эту запись о платеже?",
+    "description": "Это действие нельзя отменить."
+  },
+  "loading": "Загрузка...",
+  "loadError": "Не удалось загрузить историю платежей.",
+  "empty": "Платежи ещё не записаны."
+}

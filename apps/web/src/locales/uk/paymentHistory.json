@@ -1,0 +1,26 @@
+{
+  "logPayment": {
+    "title": "Записати платіж",
+    "amountLabel": "Сума",
+    "currencyLabel": "Валюта",
+    "paidOnLabel": "Дата оплати",
+    "statusLabel": "Статус",
+    "notesLabel": "Нотатки",
+    "cancel": "Скасувати",
+    "saving": "Збереження...",
+    "submit": "Записати платіж"
+  },
+  "status": {
+    "paid": "оплачено",
+    "failed": "не виконано",
+    "refunded": "повернення"
+  },
+  "deletePaymentAriaLabel": "Видалити платіж",
+  "deleteDialog": {
+    "title": "Видалити цей запис про платіж?",
+    "description": "Цю дію не можна скасувати."
+  },
+  "loading": "Завантаження...",
+  "loadError": "Не вдалося завантажити історію платежів.",
+  "empty": "Платежі ще не записано."
+}

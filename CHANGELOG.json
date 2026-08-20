@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.31",
+    "date": "2026-08-20",
+    "message": "Localize payment history and notifications components"
+  },
+  {
     "version": "0.0.30",
     "date": "2026-08-20",
     "message": "Localize settings and profile pages"

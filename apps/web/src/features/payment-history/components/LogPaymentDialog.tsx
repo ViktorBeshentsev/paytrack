@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useForm, type Resolver } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import {
   CURRENCIES,
   PAYMENT_STATUSES,
@@ -12,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { translateErrorMessage } from "@/lib/translate-error-message";
 import { useLogPayment } from "../hooks/useLogPayment";
 
 /** "YYYY-MM-DD" for today, matching the HTML date input's expected value. */
@@ -36,6 +38,8 @@ export function LogPaymentDialog({
   defaultCurrency,
   onClose,
 }: LogPaymentDialogProps) {
+  const { t } = useTranslation("paymentHistory");
+  const { t: tValidation } = useTranslation("validation");
   const logPayment = useLogPayment(subscriptionId);
   const {
     register,
@@ -85,10 +89,12 @@ export function LogPaymentDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="log-payment-title" className="text-lg font-semibold">
-          Log a payment
+          {t("logPayment.title")}
         </h2>
         {logPayment.isError && (
-          <p className="mt-2 text-sm text-destructive">{(logPayment.error as Error).message}</p>
+          <p className="mt-2 text-sm text-destructive">
+            {translateErrorMessage((logPayment.error as Error).message, tValidation)}
+          </p>
         )}
         <form
           className="mt-4 flex flex-col gap-4"
@@ -104,7 +110,7 @@ export function LogPaymentDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium text-foreground" htmlFor="payment-amount">
-                Amount
+                {t("logPayment.amountLabel")}
               </label>
               <Input
                 id="payment-amount"
@@ -113,12 +119,16 @@ export function LogPaymentDialog({
                 min="0"
                 {...register("amount")}
               />
-              {errors.amount && <p className="text-sm text-destructive">{errors.amount.message}</p>}
+              {errors.amount && (
+                <p className="text-sm text-destructive">
+                  {translateErrorMessage(errors.amount.message, tValidation)}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium text-foreground" htmlFor="payment-currency">
-                Currency
+                {t("logPayment.currencyLabel")}
               </label>
               <Select id="payment-currency" {...register("currency")}>
                 {CURRENCIES.map((currency) => (
@@ -128,7 +138,9 @@ export function LogPaymentDialog({
                 ))}
               </Select>
               {errors.currency && (
-                <p className="text-sm text-destructive">{errors.currency.message}</p>
+                <p className="text-sm text-destructive">
+                  {translateErrorMessage(errors.currency.message, tValidation)}
+                </p>
               )}
             </div>
           </div>
@@ -136,32 +148,38 @@ export function LogPaymentDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium text-foreground" htmlFor="payment-paidOn">
-                Paid on
+                {t("logPayment.paidOnLabel")}
               </label>
               <Input id="payment-paidOn" type="date" {...register("paidOn")} />
-              {errors.paidOn && <p className="text-sm text-destructive">{errors.paidOn.message}</p>}
+              {errors.paidOn && (
+                <p className="text-sm text-destructive">
+                  {translateErrorMessage(errors.paidOn.message, tValidation)}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium text-foreground" htmlFor="payment-status">
-                Status
+                {t("logPayment.statusLabel")}
               </label>
               <Select id="payment-status" {...register("paymentStatus")}>
                 {PAYMENT_STATUSES.map((status) => (
                   <option key={status} value={status}>
-                    {status}
+                    {t(`status.${status}`)}
                   </option>
                 ))}
               </Select>
               {errors.paymentStatus && (
-                <p className="text-sm text-destructive">{errors.paymentStatus.message}</p>
+                <p className="text-sm text-destructive">
+                  {translateErrorMessage(errors.paymentStatus.message, tValidation)}
+                </p>
               )}
             </div>
           </div>
 
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-foreground" htmlFor="payment-notes">
-              Notes
+              {t("logPayment.notesLabel")}
             </label>
             <textarea
               id="payment-notes"
@@ -169,15 +187,19 @@ export function LogPaymentDialog({
               className="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               {...register("notes")}
             />
-            {errors.notes && <p className="text-sm text-destructive">{errors.notes.message}</p>}
+            {errors.notes && (
+              <p className="text-sm text-destructive">
+                {translateErrorMessage(errors.notes.message, tValidation)}
+              </p>
+            )}
           </div>
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={handleClose}>
-              Cancel
+              {t("logPayment.cancel")}
             </Button>
             <Button type="submit" disabled={logPayment.isPending}>
-              {logPayment.isPending ? "Saving..." : "Log payment"}
+              {logPayment.isPending ? t("logPayment.saving") : t("logPayment.submit")}
             </Button>
           </div>
         </form>

@@ -1,23 +1,13 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { PaymentStatus } from "@paytrack/shared-schemas";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { useDeletePayment } from "../hooks/useDeletePayment";
 import type { PaymentRecord } from "../types";
-
-function formatAmount(amount: string, currency: string): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(Number(amount));
-}
-
-function formatPaidOn(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 const STATUS_BADGE_VARIANT: Record<PaymentStatus, BadgeProps["variant"]> = {
   paid: "success",
@@ -38,19 +28,20 @@ export function PaymentHistoryList({
   isLoading,
   isError,
 }: PaymentHistoryListProps) {
+  const { t } = useTranslation("paymentHistory");
   const deletePayment = useDeletePayment(subscriptionId);
   const [pendingDelete, setPendingDelete] = useState<PaymentRecord | null>(null);
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading...</p>;
+    return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
   }
 
   if (isError) {
-    return <p className="text-sm text-destructive">Failed to load payment history.</p>;
+    return <p className="text-sm text-destructive">{t("loadError")}</p>;
   }
 
   if (payments.length === 0) {
-    return <p className="text-sm text-muted-foreground">No payments logged yet.</p>;
+    return <p className="text-sm text-muted-foreground">{t("empty")}</p>;
   }
 
   return (
@@ -61,20 +52,22 @@ export function PaymentHistoryList({
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
                 <span className="font-medium text-foreground">
-                  {formatAmount(payment.amount, payment.currency)}
+                  {formatCurrency(Number(payment.amount), payment.currency)}
                 </span>
                 <Badge variant={STATUS_BADGE_VARIANT[payment.paymentStatus]}>
-                  {payment.paymentStatus}
+                  {t(`status.${payment.paymentStatus}`)}
                 </Badge>
               </div>
-              <span className="text-xs text-muted-foreground">{formatPaidOn(payment.paidOn)}</span>
+              <span className="text-xs text-muted-foreground">
+                {formatDate(`${payment.paidOn}T00:00:00`)}
+              </span>
               {payment.notes && <p className="text-sm text-muted-foreground">{payment.notes}</p>}
             </div>
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              aria-label="Delete payment"
+              aria-label={t("deletePaymentAriaLabel")}
               onClick={() => setPendingDelete(payment)}
             >
               <Trash2 className="h-4 w-4" />
@@ -85,8 +78,8 @@ export function PaymentHistoryList({
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="Delete this payment record?"
-        description="This can't be undone."
+        title={t("deleteDialog.title")}
+        description={t("deleteDialog.description")}
         onConfirm={() => {
           if (!pendingDelete) return;
           deletePayment.mutate(pendingDelete.id);

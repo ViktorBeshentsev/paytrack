@@ -1,4 +1,6 @@
 import { BellRing, CalendarClock, Hourglass, Wallet, type LucideIcon } from "lucide-react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import type { NotificationType } from "@paytrack/shared-schemas";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -6,8 +8,10 @@ import { useMarkAllNotificationsRead } from "../hooks/useMarkAllNotificationsRea
 import { useMarkNotificationRead } from "../hooks/useMarkNotificationRead";
 import type { Notification } from "../types";
 
-/** Icon per notification type — the message copy itself is backend-authored,
- * this just gives each type a distinct at-a-glance visual. */
+/** Icon per notification type — the message copy itself is backend-authored
+ * (see the `NotificationsService`/notification-templates on the API side),
+ * so it can't be localized from the frontend; this just gives each type a
+ * distinct at-a-glance visual. */
 const NOTIFICATION_ICONS: Record<NotificationType, LucideIcon> = {
   renewal_upcoming: CalendarClock,
   renewal_today: BellRing,
@@ -15,16 +19,16 @@ const NOTIFICATION_ICONS: Record<NotificationType, LucideIcon> = {
   budget_exceeded: Wallet,
 };
 
-function formatRelativeTime(iso: string): string {
+function formatRelativeTime(iso: string, t: TFunction<"notifications">): string {
   const date = new Date(iso);
   const diffMs = Date.now() - date.getTime();
   const diffMinutes = Math.round(diffMs / 60_000);
-  if (diffMinutes < 1) return "just now";
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  if (diffMinutes < 1) return t("justNow");
+  if (diffMinutes < 60) return t("minutesAgo", { minutes: diffMinutes });
   const diffHours = Math.round(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffHours < 24) return t("hoursAgo", { hours: diffHours });
   const diffDays = Math.round(diffHours / 24);
-  return `${diffDays}d ago`;
+  return t("daysAgo", { days: diffDays });
 }
 
 export interface NotificationsListProps {
@@ -34,6 +38,7 @@ export interface NotificationsListProps {
 }
 
 export function NotificationsList({ notifications, isLoading, isError }: NotificationsListProps) {
+  const { t } = useTranslation("notifications");
   const markAsRead = useMarkNotificationRead();
   const markAllAsRead = useMarkAllNotificationsRead();
   const hasUnread = notifications.some((n) => !n.readAt);
@@ -41,24 +46,24 @@ export function NotificationsList({ notifications, isLoading, isError }: Notific
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <span className="text-sm font-semibold text-foreground">Notifications</span>
+        <span className="text-sm font-semibold text-foreground">{t("title")}</span>
         <Button
           variant="ghost"
           size="sm"
           disabled={!hasUnread || markAllAsRead.isPending}
           onClick={() => markAllAsRead.mutate()}
         >
-          Mark all as read
+          {t("markAllAsRead")}
         </Button>
       </div>
 
       <div className="max-h-96 overflow-y-auto">
-        {isLoading && <p className="p-4 text-sm text-muted-foreground">Loading...</p>}
+        {isLoading && <p className="p-4 text-sm text-muted-foreground">{t("loading")}</p>}
         {!isLoading && isError && (
-          <p className="p-4 text-sm text-destructive">Failed to load notifications.</p>
+          <p className="p-4 text-sm text-destructive">{t("loadError")}</p>
         )}
         {!isLoading && !isError && notifications.length === 0 && (
-          <p className="p-4 text-sm text-muted-foreground">You&apos;re all caught up.</p>
+          <p className="p-4 text-sm text-muted-foreground">{t("empty")}</p>
         )}
         {notifications.map((notification) => {
           const Icon = NOTIFICATION_ICONS[notification.type];
@@ -83,7 +88,7 @@ export function NotificationsList({ notifications, isLoading, isError }: Notific
                 </span>
               </span>
               <span className="pl-6 text-xs text-muted-foreground">
-                {formatRelativeTime(notification.createdAt)}
+                {formatRelativeTime(notification.createdAt, t)}
               </span>
             </button>
           );

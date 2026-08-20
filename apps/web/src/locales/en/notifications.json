@@ -1,0 +1,11 @@
+{
+  "title": "Notifications",
+  "markAllAsRead": "Mark all as read",
+  "loading": "Loading...",
+  "loadError": "Failed to load notifications.",
+  "empty": "You're all caught up.",
+  "justNow": "just now",
+  "minutesAgo": "{{minutes}}m ago",
+  "hoursAgo": "{{hours}}h ago",
+  "daysAgo": "{{days}}d ago"
+}
