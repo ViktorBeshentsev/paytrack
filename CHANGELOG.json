@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.44",
+    "date": "2026-08-20",
+    "message": "Fix migration 0015 crashing on a fresh database (CI, new dev setup)"
+  },
+  {
     "version": "0.0.43",
     "date": "2026-08-20",
     "message": "Apply visual redesign: indigo palette, softened shadows, wider spacing"
