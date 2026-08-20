@@ -54,6 +54,7 @@
     "exportError": "Failed to export subscriptions. Please try again.",
     "newSubscription": "New subscription",
     "allSubscriptions": "All subscriptions",
+    "archivedSubscriptions": "Archived subscriptions",
     "filterByStatus": "Filter by status",
     "allStatuses": "All statuses",
     "loading": "Loading...",
@@ -64,6 +65,7 @@
     "columnPrice": "Price",
     "columnCycle": "Cycle",
     "columnNextRenewal": "Next renewal",
+    "columnArchivedAt": "Archive date",
     "columnStatus": "Status",
     "edit": "Edit",
     "archive": "Archive",
@@ -82,10 +84,6 @@
     "archive": "Archive",
     "restore": "Restore",
     "saveChangesLabel": "Save changes",
-    "paymentHistory": "Payment history",
-    "exportCsv": "Export CSV",
-    "exporting": "Exporting...",
-    "exportError": "Failed to export payment history. Please try again.",
-    "logPayment": "Log a payment"
+    "archivedNotice": "This subscription is archived and can't be edited. Restore it first to make changes."
   }
 }

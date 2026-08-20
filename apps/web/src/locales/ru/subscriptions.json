@@ -54,6 +54,7 @@
     "exportError": "Не удалось экспортировать подписки. Попробуйте ещё раз.",
     "newSubscription": "Новая подписка",
     "allSubscriptions": "Все подписки",
+    "archivedSubscriptions": "Архивные подписки",
     "filterByStatus": "Фильтр по статусу",
     "allStatuses": "Все статусы",
     "loading": "Загрузка...",
@@ -64,6 +65,7 @@
     "columnPrice": "Цена",
     "columnCycle": "Периодичность",
     "columnNextRenewal": "Следующее продление",
+    "columnArchivedAt": "Дата архивации",
     "columnStatus": "Статус",
     "edit": "Изменить",
     "archive": "В архив",
@@ -82,10 +84,6 @@
     "archive": "В архив",
     "restore": "Восстановить",
     "saveChangesLabel": "Сохранить изменения",
-    "paymentHistory": "История платежей",
-    "exportCsv": "Экспорт в CSV",
-    "exporting": "Экспорт...",
-    "exportError": "Не удалось экспортировать историю платежей. Попробуйте ещё раз.",
-    "logPayment": "Записать платёж"
+    "archivedNotice": "Эта подписка в архиве и недоступна для редактирования. Сначала восстановите её, чтобы внести изменения."
   }
 }

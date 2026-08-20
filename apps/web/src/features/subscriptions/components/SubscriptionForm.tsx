@@ -60,7 +60,9 @@ function toDefaultValues(subscription?: Subscription): Partial<FormValues> {
     billingCycle: subscription.billingCycle,
     customIntervalDays: subscription.customIntervalDays ?? undefined,
     category: subscription.category,
-    nextRenewalDate: toDateInputValue(subscription.nextRenewalDate),
+    nextRenewalDate: subscription.nextRenewalDate
+      ? toDateInputValue(subscription.nextRenewalDate)
+      : undefined,
     status: subscription.status,
     trialEndDate: subscription.trialEndDate
       ? toDateInputValue(subscription.trialEndDate)
@@ -69,7 +71,7 @@ function toDefaultValues(subscription?: Subscription): Partial<FormValues> {
   };
 }
 
-function toDateInputValue(date: Date | string | undefined): string {
+function toDateInputValue(date: Date | string | null | undefined): string {
   if (!date) return "";
   const d = typeof date === "string" ? new Date(date) : date;
   return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
@@ -114,6 +116,17 @@ export function SubscriptionForm({
       setValue("trialEndDate", undefined);
     }
   }, [status, setValue]);
+
+  const isRenewingStatus = status === "active" || status === "trial";
+
+  // Same reasoning as the trialEndDate effect above, for the symmetric
+  // refinement: nextRenewalDate must not be set unless status is "active" or
+  // "trial" — a paused/cancelled/archived subscription has no renewal date.
+  useEffect(() => {
+    if (!isRenewingStatus) {
+      setValue("nextRenewalDate", null);
+    }
+  }, [isRenewingStatus, setValue]);
 
   const [showAllServices, setShowAllServices] = useState(false);
   const visibleServices = showAllServices
@@ -364,17 +377,19 @@ export function SubscriptionForm({
         </div>
       )}
 
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-foreground" htmlFor="nextRenewalDate">
-          {t("form.nextRenewalDateLabel")}
-        </label>
-        <Input id="nextRenewalDate" type="date" {...register("nextRenewalDate")} />
-        {errors.nextRenewalDate && (
-          <p className="text-sm text-destructive">
-            {translateErrorMessage(errors.nextRenewalDate.message, tValidation)}
-          </p>
-        )}
-      </div>
+      {isRenewingStatus && (
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium text-foreground" htmlFor="nextRenewalDate">
+            {t("form.nextRenewalDateLabel")}
+          </label>
+          <Input id="nextRenewalDate" type="date" {...register("nextRenewalDate")} />
+          {errors.nextRenewalDate && (
+            <p className="text-sm text-destructive">
+              {translateErrorMessage(errors.nextRenewalDate.message, tValidation)}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium text-foreground" htmlFor="notes">

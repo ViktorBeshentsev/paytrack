@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { SubscriptionStatus } from "@paytrack/shared-schemas";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,21 +15,75 @@ import { useSubscriptions } from "../hooks/useSubscriptions";
 import { useArchiveSubscription } from "../hooks/useArchiveSubscription";
 import { useRestoreSubscription } from "../hooks/useRestoreSubscription";
 import { useExportSubscriptions } from "../hooks/useExportSubscriptions";
+import type { Subscription } from "../types";
 import {
   BILLING_CYCLE_LABEL_KEY,
   formatSubscriptionStatus,
   subscriptionStatusBadgeVariant,
 } from "../format-status";
 
+/**
+ * Shared row cells (name/price/cycle/date/status) for both the main and
+ * archived tables below — the date column's meaning differs between them
+ * (next renewal vs. archive date), so its already-formatted value is passed
+ * in rather than computed here; only the trailing actions cell otherwise
+ * differs (archived rows never show Edit, only Restore).
+ */
+function SubscriptionRow({
+  subscription,
+  t,
+  dateValue,
+  actions,
+}: {
+  subscription: Subscription;
+  t: TFunction<"subscriptions">;
+  dateValue: string;
+  actions: ReactNode;
+}) {
+  return (
+    <tr className="border-b border-border">
+      <td className="py-2 pr-4">
+        <Link
+          to={`/subscriptions/${subscription.id}`}
+          className="font-medium text-foreground underline"
+        >
+          {subscription.name}
+        </Link>
+      </td>
+      <td className="py-2 pr-4">
+        {formatCurrency(Number(subscription.price), subscription.currency)}
+      </td>
+      <td className="py-2 pr-4 capitalize">
+        {t(BILLING_CYCLE_LABEL_KEY[subscription.billingCycle])}
+      </td>
+      <td className="py-2 pr-4">{dateValue}</td>
+      <td className="py-2 pr-4">
+        <Badge variant={subscriptionStatusBadgeVariant(subscription.status)}>
+          {formatSubscriptionStatus(subscription, t)}
+        </Badge>
+      </td>
+      <td className="py-2 pr-4 text-right">
+        <div className="flex justify-end gap-2">{actions}</div>
+      </td>
+    </tr>
+  );
+}
+
 export function SubscriptionsListPage() {
   const { t } = useTranslation("subscriptions");
   const [status, setStatus] = useState<SubscriptionStatus | "">("");
-  const { data: subscriptions, isLoading, isError } = useSubscriptions(
+  const { data: allSubscriptions, isLoading, isError } = useSubscriptions(
     status ? { status } : {},
   );
+  const { data: archivedSubscriptions } = useSubscriptions({ status: "archived" });
   const archiveSubscription = useArchiveSubscription();
   const restoreSubscription = useRestoreSubscription();
   const exportSubscriptions = useExportSubscriptions();
+
+  // Archived subscriptions live in their own always-visible table below (see
+  // `archivedSubscriptions` above, fetched independently of the status
+  // filter), so the main table only ever shows non-archived rows here.
+  const subscriptions = allSubscriptions?.filter((s) => s.status !== "archived");
 
   return (
     <AppShell>
@@ -65,7 +121,9 @@ export function SubscriptionsListPage() {
               <option value="trial">{t("status.trial")}</option>
               <option value="paused">{t("status.paused")}</option>
               <option value="cancelled">{t("status.cancelled")}</option>
-              <option value="archived">{t("status.archived")}</option>
+              {/* No "archived" filter option — archived subscriptions always
+                  live in their own table below instead of being filtered in
+                  explicitly here. */}
             </Select>
           </CardHeader>
           <CardContent>
@@ -100,45 +158,24 @@ export function SubscriptionsListPage() {
                   </thead>
                   <tbody>
                     {subscriptions.map((subscription) => (
-                      <tr key={subscription.id} className="border-b border-border">
-                        <td className="py-2 pr-4">
-                          <Link
-                            to={`/subscriptions/${subscription.id}`}
-                            className="font-medium text-foreground underline"
-                          >
-                            {subscription.name}
-                          </Link>
-                        </td>
-                        <td className="py-2 pr-4">
-                          {formatCurrency(Number(subscription.price), subscription.currency)}
-                        </td>
-                        <td className="py-2 pr-4 capitalize">
-                          {t(BILLING_CYCLE_LABEL_KEY[subscription.billingCycle])}
-                        </td>
-                        <td className="py-2 pr-4">{formatDate(subscription.nextRenewalDate)}</td>
-                        <td className="py-2 pr-4">
-                          <Badge variant={subscriptionStatusBadgeVariant(subscription.status)}>
-                            {formatSubscriptionStatus(subscription, t)}
-                          </Badge>
-                        </td>
-                        <td className="py-2 pr-4 text-right">
-                          <div className="flex justify-end gap-2">
-                            <Link
-                              to={`/subscriptions/${subscription.id}`}
-                              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-                            >
-                              {t("list.edit")}
-                            </Link>
-                            {subscription.status === "archived" ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => restoreSubscription.mutate(subscription.id)}
-                                disabled={restoreSubscription.isPending}
-                              >
-                                {t("list.restore")}
-                              </Button>
-                            ) : (
+                      <SubscriptionRow
+                        key={subscription.id}
+                        subscription={subscription}
+                        t={t}
+                        dateValue={
+                          subscription.nextRenewalDate
+                            ? formatDate(subscription.nextRenewalDate)
+                            : "—"
+                        }
+                        actions={
+                          <>
+                            {/* Archive comes before Edit so Edit is always
+                                the last (rightmost) element — otherwise,
+                                with `justify-end`, Edit's position would
+                                shift left on rows that also show Archive,
+                                misaligning it against rows that don't. */}
+                            {(subscription.status === "paused" ||
+                              subscription.status === "cancelled") && (
                               <Button
                                 variant="destructive"
                                 size="sm"
@@ -148,9 +185,15 @@ export function SubscriptionsListPage() {
                                 {t("list.archive")}
                               </Button>
                             )}
-                          </div>
-                        </td>
-                      </tr>
+                            <Link
+                              to={`/subscriptions/${subscription.id}`}
+                              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                            >
+                              {t("list.edit")}
+                            </Link>
+                          </>
+                        }
+                      />
                     ))}
                   </tbody>
                 </table>
@@ -158,6 +201,54 @@ export function SubscriptionsListPage() {
             )}
           </CardContent>
         </Card>
+
+        {archivedSubscriptions && archivedSubscriptions.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("list.archivedSubscriptions")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-muted-foreground">
+                      <th className="py-2 pr-4 font-medium">{t("list.columnName")}</th>
+                      <th className="py-2 pr-4 font-medium">{t("list.columnPrice")}</th>
+                      <th className="py-2 pr-4 font-medium">{t("list.columnCycle")}</th>
+                      <th className="py-2 pr-4 font-medium">{t("list.columnArchivedAt")}</th>
+                      <th className="py-2 pr-4 font-medium">{t("list.columnStatus")}</th>
+                      <th className="py-2 pr-4 font-medium" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {archivedSubscriptions.map((subscription) => (
+                      <SubscriptionRow
+                        key={subscription.id}
+                        subscription={subscription}
+                        t={t}
+                        dateValue={
+                          subscription.archivedAt ? formatDate(subscription.archivedAt) : "—"
+                        }
+                        actions={
+                          // No Edit link here — an archived subscription only
+                          // becomes editable again once restored.
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => restoreSubscription.mutate(subscription.id)}
+                            disabled={restoreSubscription.isPending}
+                          >
+                            {t("list.restore")}
+                          </Button>
+                        }
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </AppShell>
   );

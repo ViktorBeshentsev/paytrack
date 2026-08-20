@@ -4,7 +4,7 @@ import i18n from "@/lib/i18n";
  * Locale-aware currency/date formatting, consolidating the
  * `Intl.NumberFormat(undefined, { style: "currency", ... })` /
  * `toLocaleDateString(undefined, ...)` pattern duplicated across
- * `PaymentHistoryList.tsx`, `SubscriptionsListPage.tsx`,
+ * `SubscriptionsListPage.tsx`,
  * `DuplicateSubscriptionsCard.tsx`, `SpendByCategoryChart.tsx`,
  * `SpendOverTimeChart.tsx`, `UpcomingRenewalsTable.tsx`, `ProfilePage.tsx`
  * and `DashboardPage.tsx`. Passing `i18n.language` explicitly (instead of

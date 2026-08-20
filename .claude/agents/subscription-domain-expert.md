@@ -31,8 +31,11 @@ it's right because it compiles and has a test.
 - `apps/api/src/dashboard/dashboard.service.ts` — the monthly-equivalent spend normalization
   (weekly ×4.345, quarterly ÷3, yearly ÷12, custom = 30/customIntervalDays) — an approximation,
   documented as such in a code comment; know its limits when asked about accuracy.
-- `packages/shared-schemas/src/subscriptions.ts` — the current status enum (`active`/`cancelled`/
-  `paused`) and billing-cycle enum — the full set of states the system currently models.
+- `packages/shared-schemas/src/subscriptions.ts` — the current status enum (`active`/`trial`/
+  `paused`/`cancelled`/`archived`) and billing-cycle enum — the full set of states the system
+  currently models. `assertValidStatusTransition` in `apps/api/src/subscriptions/subscriptions.service.ts`
+  is the only place transition rules are enforced (trial can't go to paused; archiving is only
+  allowed from paused/cancelled).
 
 ## Domain areas to reason about
 
@@ -40,9 +43,11 @@ it's right because it compiles and has a test.
   differences. Check whether `advanceByBillingCycle`'s calendar arithmetic actually produces the
   answer a real billing provider would (e.g. does Feb 31 get clamped to Feb 28/29, or does JS Date
   overflow into March?) — don't assume without checking.
-- **Trials**: this schema has no explicit trial concept yet (`status` is active/cancelled/paused
-  only) — flag this as a gap rather than inventing trial semantics on the spot if asked to design
-  for it; that's an `architect` + you collaboration.
+- **Trials**: `status` includes `trial` (with a `trialEndDate` field), auto-converting to `active`
+  via the hourly reminder job; a trial cannot be transitioned directly to `paused`.
+- **Archiving**: `status` includes `archived`, reachable only from `paused`/`cancelled` (not
+  `active`/`trial`) — enforced in `assertValidStatusTransition`. Restoring an archived subscription
+  sets it back to `paused` (a deliberate choice: it doesn't silently resume as active spend).
 - **Pause/cancel timing**: what should happen to `nextRenewalDate` and any pending notifications
   when a subscription is paused or cancelled — currently nothing special happens to already-created
   notification rows when a subscription's status changes; is that acceptable or a bug, given the

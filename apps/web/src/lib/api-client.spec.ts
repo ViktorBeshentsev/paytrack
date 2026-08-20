@@ -85,9 +85,9 @@ describe("apiClient.download", () => {
       return el;
     });
 
-    await apiClient.download("/api/payment-history/export.csv", "payment-history.csv");
+    await apiClient.download("/api/subscriptions/export.csv", "fallback.csv");
 
-    expect(capturedDownload).toBe("payment-history.csv");
+    expect(capturedDownload).toBe("fallback.csv");
     expect(capturedHref).toBe("blob:mock-url");
   });
 

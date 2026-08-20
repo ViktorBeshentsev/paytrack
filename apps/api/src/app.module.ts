@@ -10,7 +10,6 @@ import { FxRatesModule } from "./fx-rates/fx-rates.module";
 import { HealthController } from "./health/health.controller";
 import { KnownServicesModule } from "./known-services/known-services.module";
 import { NotificationsModule } from "./notifications/notifications.module";
-import { PaymentHistoryModule } from "./payment-history/payment-history.module";
 import { QueueModule } from "./queue/queue.module";
 import { SubscriptionsModule } from "./subscriptions/subscriptions.module";
 import { UsersModule } from "./users/users.module";
@@ -33,7 +32,6 @@ import { UsersModule } from "./users/users.module";
     FxRatesModule,
     DashboardModule,
     NotificationsModule,
-    PaymentHistoryModule,
     UsersModule,
     KnownServicesModule,
   ],

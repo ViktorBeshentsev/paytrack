@@ -19,7 +19,8 @@
 
 - Billing periods must be represented explicitly as a domain type (see the `billingCycle` enum in `packages/shared-schemas`), not inferred from a number of days.
 - Do not calculate monthly billing using a fixed number of milliseconds.
-- **Not yet built, forward-looking**: trial periods have no representation today (the `status` enum is `active`/`cancelled`/`paused` only) — if implementing trials, they must be modeled as their own state, not overloaded onto an existing one.
+- The `status` enum is `active`/`trial`/`paused`/`cancelled`/`archived`. `trial` is its own state (not overloaded onto `active`/`paused`); a trial subscription cannot be paused (`assertValidStatusTransition` in `apps/api/src/subscriptions/subscriptions.service.ts`).
+- Archiving is only allowed from `paused`/`cancelled` — `active`/`trial` subscriptions must be paused or cancelled first, so the intent to stop billing is explicit rather than masked by the Archive action. This is enforced in the same `assertValidStatusTransition` function.
 - **Not yet built, forward-looking**: there is no separate payment-history table today — if one is added, cancellation/pause must never delete or mutate historical payment records; historical rows must remain immutable.
 - Recurring calculations must be deterministic and testable — see `renewal-date.util.spec.ts` as the pattern to extend.
 

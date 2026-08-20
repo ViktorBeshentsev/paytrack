@@ -6,13 +6,12 @@
  * Nest's DI container) is sufficient coverage without the overhead of full
  * HTTP + Better Auth sessions.
  */
-import { NotFoundException } from "@nestjs/common";
-import type { CreatePaymentInput, CreateSubscriptionInput } from "@paytrack/shared-schemas";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
+import type { CreateSubscriptionInput } from "@paytrack/shared-schemas";
 import { and, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Subscription } from "../db/schema";
 import { subscriptions } from "../db/schema";
-import { PaymentHistoryService } from "../payment-history/payment-history.service";
 import {
   createIntegrationDb,
   insertTestUser,
@@ -53,25 +52,13 @@ async function createSubscription(
   return created;
 }
 
-function makePaymentInput(overrides: Partial<CreatePaymentInput> = {}): CreatePaymentInput {
-  return {
-    amount: 15.99,
-    currency: "USD",
-    paidOn: "2026-08-01",
-    paymentStatus: "paid",
-    ...overrides,
-  };
-}
-
 describe("SubscriptionsService (integration)", () => {
   let integration: IntegrationDb;
   let service: SubscriptionsService;
-  let paymentHistoryService: PaymentHistoryService;
 
   beforeAll(() => {
     integration = createIntegrationDb();
     service = new SubscriptionsService(integration.db);
-    paymentHistoryService = new PaymentHistoryService(integration.db, service);
   });
 
   afterEach(async () => {
@@ -216,45 +203,113 @@ describe("SubscriptionsService (integration)", () => {
   });
 
   describe("archive/restore", () => {
-    it("archives via the general update path even with existing payment history, unlike the old hard-delete", async () => {
-      // This is the exact scenario hard-delete used to block outright (a
-      // real Postgres FK violation via payment_history's `onDelete:
-      // "restrict"`) — archiving is a pure status update, so it never
-      // touches that constraint and always succeeds regardless of history.
+    it("archives a paused subscription via the general update path, setting archivedAt", async () => {
       const userId = await insertTestUser(integration.db);
       const created = await createSubscription(service, userId, makeCreateInput());
-      const payment = await paymentHistoryService.create(userId, created.id, makePaymentInput());
-      if (!payment) {
-        throw new Error("Expected PaymentHistoryService.create() to return the inserted row");
-      }
+      await service.update(userId, created.id, { status: "paused" });
 
       const archived = await service.update(userId, created.id, { status: "archived" });
       expect(archived.status).toBe("archived");
+      expect(archived.archivedAt).toBeInstanceOf(Date);
 
       const [row] = await integration.db
         .select()
         .from(subscriptions)
         .where(eq(subscriptions.id, created.id));
       expect(row?.status).toBe("archived");
-
-      const paymentStillThere = await paymentHistoryService.list(userId, created.id);
-      expect(paymentStillThere).toHaveLength(1);
+      expect(row?.archivedAt).toBeInstanceOf(Date);
     });
 
-    it("restores an archived subscription back to active", async () => {
+    it("clears nextRenewalDate when pausing an active subscription", async () => {
       const userId = await insertTestUser(integration.db);
       const created = await createSubscription(service, userId, makeCreateInput());
+      expect(created.nextRenewalDate).not.toBeNull();
+
+      const paused = await service.update(userId, created.id, { status: "paused" });
+
+      expect(paused.nextRenewalDate).toBeNull();
+    });
+
+    it("throws BadRequestException reactivating a paused subscription without a new nextRenewalDate", async () => {
+      const userId = await insertTestUser(integration.db);
+      const created = await createSubscription(service, userId, makeCreateInput());
+      await service.update(userId, created.id, { status: "paused" });
+
+      await expect(
+        service.update(userId, created.id, { status: "active" }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("allows reactivating a paused subscription when a new nextRenewalDate is provided", async () => {
+      const userId = await insertTestUser(integration.db);
+      const created = await createSubscription(service, userId, makeCreateInput());
+      await service.update(userId, created.id, { status: "paused" });
+
+      const reactivated = await service.update(userId, created.id, {
+        status: "active",
+        nextRenewalDate: "2026-11-01",
+      });
+
+      expect(reactivated.status).toBe("active");
+      expect(reactivated.nextRenewalDate).toBe("2026-11-01");
+    });
+
+    it("allows archiving a cancelled subscription", async () => {
+      const userId = await insertTestUser(integration.db);
+      const created = await createSubscription(service, userId, makeCreateInput());
+      await service.update(userId, created.id, { status: "cancelled" });
+
+      const archived = await service.update(userId, created.id, { status: "archived" });
+
+      expect(archived.status).toBe("archived");
+    });
+
+    it("throws BadRequestException archiving an active subscription", async () => {
+      const userId = await insertTestUser(integration.db);
+      const created = await createSubscription(service, userId, makeCreateInput());
+
+      await expect(
+        service.update(userId, created.id, { status: "archived" }),
+      ).rejects.toThrow(BadRequestException);
+
+      const [row] = await integration.db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.id, created.id));
+      expect(row?.status).toBe("active");
+    });
+
+    it("throws BadRequestException archiving a trial subscription", async () => {
+      const userId = await insertTestUser(integration.db);
+      const created = await createSubscription(
+        service,
+        userId,
+        makeCreateInput({ status: "trial", trialEndDate: "2026-12-31" }),
+      );
+
+      await expect(
+        service.update(userId, created.id, { status: "archived" }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("restores an archived subscription back to paused, clearing archivedAt", async () => {
+      const userId = await insertTestUser(integration.db);
+      const created = await createSubscription(service, userId, makeCreateInput());
+      await service.update(userId, created.id, { status: "paused" });
       await service.update(userId, created.id, { status: "archived" });
 
-      const restored = await service.update(userId, created.id, { status: "active" });
+      const restored = await service.update(userId, created.id, { status: "paused" });
 
-      expect(restored.status).toBe("active");
+      expect(restored.status).toBe("paused");
+      expect(restored.archivedAt).toBeNull();
+      expect(restored.nextRenewalDate).toBeNull();
     });
 
     it("throws NotFoundException archiving a subscription not owned by the user", async () => {
       const owner = await insertTestUser(integration.db);
       const intruder = await insertTestUser(integration.db);
       const created = await createSubscription(service, owner, makeCreateInput());
+      await service.update(owner, created.id, { status: "paused" });
 
       await expect(
         service.update(intruder, created.id, { status: "archived" }),
@@ -264,7 +319,7 @@ describe("SubscriptionsService (integration)", () => {
         .select()
         .from(subscriptions)
         .where(eq(subscriptions.id, created.id));
-      expect(row?.status).toBe("active");
+      expect(row?.status).toBe("paused");
     });
   });
 });

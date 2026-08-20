@@ -5,7 +5,6 @@ import { apiClient } from "@/lib/api-client";
 import { renderWithRouter } from "@/test/render-with-router";
 import { SubscriptionDetailPage } from "./SubscriptionDetailPage";
 import type { Subscription } from "../types";
-import type { PaymentRecord } from "@/features/payment-history/types";
 
 const navigateMock = vi.fn();
 
@@ -36,6 +35,7 @@ function makeSubscription(overrides: Partial<Subscription> = {}): Subscription {
     nextRenewalDate: "2026-09-01",
     status: "active",
     trialEndDate: null,
+    archivedAt: null,
     notes: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
@@ -43,27 +43,10 @@ function makeSubscription(overrides: Partial<Subscription> = {}): Subscription {
   };
 }
 
-function makePayment(overrides: Partial<PaymentRecord> = {}): PaymentRecord {
-  return {
-    id: "pay-1",
-    subscriptionId: "sub-1",
-    userId: "user-1",
-    amount: "15.99",
-    currency: "USD",
-    paidOn: "2026-08-01",
-    paymentStatus: "paid",
-    notes: null,
-    createdAt: "2026-08-01T00:00:00.000Z",
-    ...overrides,
-  };
-}
-
 function mockApiGet({
   subscription,
-  payments = [],
 }: {
   subscription: Subscription | "loading" | "not-found";
-  payments?: PaymentRecord[];
 }) {
   vi.mocked(apiClient.get).mockImplementation((path: string) => {
     if (path === "/api/notifications") return Promise.resolve([]);
@@ -72,7 +55,6 @@ function mockApiGet({
       if (subscription === "not-found") return Promise.reject(new Error("Not found"));
       return Promise.resolve(subscription);
     }
-    if (path === "/api/subscriptions/sub-1/payments") return Promise.resolve(payments);
     return Promise.reject(new Error(`unexpected path: ${path}`));
   });
 }
@@ -89,7 +71,6 @@ describe("SubscriptionDetailPage", () => {
     navigateMock.mockReset();
     vi.mocked(apiClient.get).mockReset();
     vi.mocked(apiClient.patch).mockReset().mockResolvedValue(undefined);
-    vi.mocked(apiClient.download).mockReset().mockResolvedValue(undefined);
   });
 
   it("shows a loading state while the subscription is being fetched", () => {
@@ -140,7 +121,7 @@ describe("SubscriptionDetailPage", () => {
 
   it("archives a subscription immediately (no confirm dialog) and navigates away on success", async () => {
     const user = userEvent.setup();
-    mockApiGet({ subscription: makeSubscription() });
+    mockApiGet({ subscription: makeSubscription({ status: "paused" }) });
 
     renderDetailPage();
     await screen.findByLabelText(/^name$/i);
@@ -153,25 +134,45 @@ describe("SubscriptionDetailPage", () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/subscriptions"));
   });
 
-  it("shows a Restore button (not Archive) for an already-archived subscription", async () => {
+  it("shows a read-only summary (no editable form) with a Restore button for an already-archived subscription, and restores it to paused", async () => {
     const user = userEvent.setup();
-    mockApiGet({ subscription: makeSubscription({ status: "archived" }) });
+    mockApiGet({
+      subscription: makeSubscription({
+        status: "archived",
+        nextRenewalDate: null,
+        notes: "Shared family plan",
+      }),
+    });
+
+    renderDetailPage();
+    await screen.findByText(/Netflix/);
+
+    expect(screen.queryByLabelText(/^name$/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/archived and can't be edited/i)).toBeInTheDocument();
+    expect(screen.getByText("Shared family plan")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Archive" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/api/subscriptions/sub-1", { status: "paused" }),
+    );
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/subscriptions"));
+  });
+
+  it("shows neither Archive nor Restore for an active subscription", async () => {
+    mockApiGet({ subscription: makeSubscription({ status: "active" }) });
 
     renderDetailPage();
     await screen.findByLabelText(/^name$/i);
 
     expect(screen.queryByRole("button", { name: "Archive" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Restore" }));
-
-    await waitFor(() =>
-      expect(apiClient.patch).toHaveBeenCalledWith("/api/subscriptions/sub-1", { status: "active" }),
-    );
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/subscriptions"));
+    expect(screen.queryByRole("button", { name: "Restore" })).not.toBeInTheDocument();
   });
 
   it("surfaces the archive mutation's error message when it fails", async () => {
     const user = userEvent.setup();
-    mockApiGet({ subscription: makeSubscription() });
+    mockApiGet({ subscription: makeSubscription({ status: "paused" }) });
     vi.mocked(apiClient.patch).mockRejectedValue(new Error("network down"));
 
     renderDetailPage();
@@ -181,63 +182,5 @@ describe("SubscriptionDetailPage", () => {
 
     expect(await screen.findByText("network down")).toBeInTheDocument();
     expect(navigateMock).not.toHaveBeenCalled();
-  });
-
-  it("renders the payment history section without crashing the page", async () => {
-    mockApiGet({
-      subscription: makeSubscription(),
-      payments: [makePayment({ amount: "15.99", paymentStatus: "paid" })],
-    });
-
-    renderDetailPage();
-
-    expect(await screen.findByText("Payment history")).toBeInTheDocument();
-    expect(await screen.findByText("$15.99")).toBeInTheDocument();
-    expect(screen.getByText("paid")).toBeInTheDocument();
-    expect(screen.getByText("paid")).toHaveClass("bg-success/10", "text-success");
-  });
-
-  it("exports payment history as CSV, disabling the button while the download is in flight", async () => {
-    const user = userEvent.setup();
-    mockApiGet({
-      subscription: makeSubscription(),
-      payments: [makePayment()],
-    });
-    let resolveDownload: () => void = () => {};
-    vi.mocked(apiClient.download).mockReturnValue(
-      new Promise((resolve) => {
-        resolveDownload = () => resolve(undefined);
-      }),
-    );
-
-    renderDetailPage();
-    await screen.findByText("Payment history");
-
-    const exportButton = screen.getByRole("button", { name: "Export CSV" });
-    await user.click(exportButton);
-
-    expect(apiClient.download).toHaveBeenCalledWith(
-      "/api/payment-history/export.csv",
-      "payment-history.csv",
-    );
-    expect(await screen.findByRole("button", { name: "Exporting..." })).toBeDisabled();
-
-    resolveDownload();
-    expect(await screen.findByRole("button", { name: "Export CSV" })).not.toBeDisabled();
-  });
-
-  it("shows an error message when the payment history CSV export fails", async () => {
-    const user = userEvent.setup();
-    mockApiGet({ subscription: makeSubscription(), payments: [makePayment()] });
-    vi.mocked(apiClient.download).mockRejectedValue(new Error("network down"));
-
-    renderDetailPage();
-    await screen.findByText("Payment history");
-
-    await user.click(screen.getByRole("button", { name: "Export CSV" }));
-
-    expect(
-      await screen.findByText("Failed to export payment history. Please try again."),
-    ).toBeInTheDocument();
   });
 });

@@ -54,6 +54,7 @@
     "exportError": "Не вдалося експортувати підписки. Спробуйте ще раз.",
     "newSubscription": "Нова підписка",
     "allSubscriptions": "Усі підписки",
+    "archivedSubscriptions": "Архівні підписки",
     "filterByStatus": "Фільтр за статусом",
     "allStatuses": "Усі статуси",
     "loading": "Завантаження...",
@@ -64,6 +65,7 @@
     "columnPrice": "Ціна",
     "columnCycle": "Періодичність",
     "columnNextRenewal": "Наступне продовження",
+    "columnArchivedAt": "Дата архівації",
     "columnStatus": "Статус",
     "edit": "Редагувати",
     "archive": "Архівувати",
@@ -82,10 +84,6 @@
     "archive": "Архівувати",
     "restore": "Відновити",
     "saveChangesLabel": "Зберегти зміни",
-    "paymentHistory": "Історія платежів",
-    "exportCsv": "Експорт у CSV",
-    "exporting": "Експортування...",
-    "exportError": "Не вдалося експортувати історію платежів. Спробуйте ще раз.",
-    "logPayment": "Записати платіж"
+    "archivedNotice": "Ця підписка в архіві і недоступна для редагування. Спочатку відновіть її, щоб внести зміни."
   }
 }

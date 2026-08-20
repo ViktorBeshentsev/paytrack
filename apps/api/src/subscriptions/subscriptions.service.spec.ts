@@ -36,10 +36,9 @@ function chainable(result: unknown, setCalls?: unknown[], capturedWhere?: unknow
 /**
  * Flattens a Drizzle `SQL`/`Column`/`Param` condition tree (as built by
  * `and(eq(...), ...)`) into a plain string of `col:<name>`/`val:<value>`
- * tokens — matches the equivalent helper in `payment-history.service.spec.ts`,
- * so a test can assert on which columns/values a captured `where(...)`
- * condition actually references without depending on Drizzle's internal
- * class shapes.
+ * tokens, so a test can assert on which columns/values a captured
+ * `where(...)` condition actually references without depending on Drizzle's
+ * internal class shapes.
  */
 function describeWhereCondition(node: unknown, seen = new Set<unknown>()): string {
   if (node === null || typeof node !== "object" || seen.has(node)) {
@@ -195,11 +194,11 @@ describe("SubscriptionsService", () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it("archives a subscription via the general update path, even one with payment history", async () => {
+  it("archives a paused subscription via the general update path", async () => {
     // Archiving replaced hard-delete entirely — it's just a status update,
-    // so unlike the old remove()/DELETE, it never touches (or is blocked
-    // by) payment_history's `onDelete: "restrict"` FK.
-    db.select.mockReturnValue(chainable([makeRow({ status: "active" })]));
+    // so unlike the old remove()/DELETE, it has no FK constraints that could
+    // ever block it.
+    db.select.mockReturnValue(chainable([makeRow({ status: "paused" })]));
     const archived = makeRow({ status: "archived" });
     db.update.mockReturnValue(chainable([archived]));
 
@@ -209,14 +208,139 @@ describe("SubscriptionsService", () => {
     expect(result).toEqual(archived);
   });
 
-  it("restores an archived subscription back to active via the same update path", async () => {
+  it("restores an archived subscription back to paused via the same update path", async () => {
     db.select.mockReturnValue(chainable([makeRow({ status: "archived" })]));
-    const restored = makeRow({ status: "active" });
+    const restored = makeRow({ status: "paused" });
     db.update.mockReturnValue(chainable([restored]));
 
-    const result = await service.update(USER_ID, SUB_ID, { status: "active" });
+    const result = await service.update(USER_ID, SUB_ID, { status: "paused" });
 
     expect(result).toEqual(restored);
+  });
+
+  describe("archive status transitions", () => {
+    it("throws BadRequestException archiving an active subscription", async () => {
+      db.select.mockReturnValue(chainable([makeRow({ status: "active" })]));
+
+      await expect(
+        service.update(USER_ID, SUB_ID, { status: "archived" }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it("throws BadRequestException archiving a trial subscription", async () => {
+      db.select.mockReturnValue(
+        chainable([makeRow({ status: "trial", trialEndDate: tomorrowUtcIsoDate() })]),
+      );
+
+      await expect(
+        service.update(USER_ID, SUB_ID, { status: "archived" }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it("allows archiving a cancelled subscription", async () => {
+      db.select.mockReturnValue(chainable([makeRow({ status: "cancelled" })]));
+      const archived = makeRow({ status: "archived" });
+      db.update.mockReturnValue(chainable([archived]));
+
+      const result = await service.update(USER_ID, SUB_ID, { status: "archived" });
+
+      expect(db.update).toHaveBeenCalledTimes(1);
+      expect(result).toEqual(archived);
+    });
+  });
+
+  describe("nextRenewalDate / archivedAt on status change", () => {
+    it("clears nextRenewalDate when pausing an active subscription, even though the payload never touches it", async () => {
+      db.select.mockReturnValue(
+        chainable([makeRow({ status: "active", nextRenewalDate: "2026-09-01" })]),
+      );
+      const setCalls: unknown[] = [];
+      db.update.mockReturnValue(chainable([makeRow({ status: "paused" })], setCalls));
+
+      await service.update(USER_ID, SUB_ID, { status: "paused" });
+
+      expect(setCalls).toHaveLength(1);
+      expect(setCalls[0]).toMatchObject({ nextRenewalDate: null });
+    });
+
+    it("clears nextRenewalDate when cancelling", async () => {
+      db.select.mockReturnValue(
+        chainable([makeRow({ status: "active", nextRenewalDate: "2026-09-01" })]),
+      );
+      const setCalls: unknown[] = [];
+      db.update.mockReturnValue(chainable([makeRow({ status: "cancelled" })], setCalls));
+
+      await service.update(USER_ID, SUB_ID, { status: "cancelled" });
+
+      expect(setCalls[0]).toMatchObject({ nextRenewalDate: null });
+    });
+
+    it("throws BadRequestException reactivating a paused subscription without providing a new nextRenewalDate", async () => {
+      db.select.mockReturnValue(
+        chainable([makeRow({ status: "paused", nextRenewalDate: null })]),
+      );
+
+      await expect(
+        service.update(USER_ID, SUB_ID, { status: "active" }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it("allows reactivating a paused subscription when a new nextRenewalDate is provided", async () => {
+      db.select.mockReturnValue(
+        chainable([makeRow({ status: "paused", nextRenewalDate: null })]),
+      );
+      const setCalls: unknown[] = [];
+      db.update.mockReturnValue(
+        chainable([makeRow({ status: "active", nextRenewalDate: "2026-10-01" })], setCalls),
+      );
+
+      const result = await service.update(USER_ID, SUB_ID, {
+        status: "active",
+        nextRenewalDate: "2026-10-01",
+      });
+
+      expect(setCalls[0]).toMatchObject({ nextRenewalDate: "2026-10-01" });
+      expect(result.status).toBe("active");
+    });
+
+    it("sets archivedAt when a subscription is newly archived", async () => {
+      db.select.mockReturnValue(chainable([makeRow({ status: "paused" })]));
+      const setCalls: unknown[] = [];
+      db.update.mockReturnValue(chainable([makeRow({ status: "archived" })], setCalls));
+
+      await service.update(USER_ID, SUB_ID, { status: "archived" });
+
+      expect(setCalls[0]).toHaveProperty("archivedAt");
+      expect((setCalls[0] as { archivedAt: Date }).archivedAt).toBeInstanceOf(Date);
+    });
+
+    it("clears archivedAt when restoring an archived subscription back to paused", async () => {
+      db.select.mockReturnValue(
+        chainable([makeRow({ status: "archived", archivedAt: new Date() })]),
+      );
+      const setCalls: unknown[] = [];
+      db.update.mockReturnValue(chainable([makeRow({ status: "paused" })], setCalls));
+
+      await service.update(USER_ID, SUB_ID, { status: "paused" });
+
+      expect(setCalls[0]).toMatchObject({ archivedAt: null });
+    });
+
+    it("does not touch archivedAt on an unrelated edit that keeps the same status", async () => {
+      db.select.mockReturnValue(chainable([makeRow({ status: "paused" })]));
+      const setCalls: unknown[] = [];
+      db.update.mockReturnValue(chainable([makeRow({ name: "Renamed" })], setCalls));
+
+      await service.update(USER_ID, SUB_ID, { name: "Renamed" });
+
+      expect(setCalls[0]).not.toHaveProperty("archivedAt");
+    });
   });
 
   describe("trial status transitions", () => {

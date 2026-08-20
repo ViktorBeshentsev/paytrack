@@ -44,9 +44,15 @@ export const subscriptions = pgTable(
     billingCycle: billingCycleEnum("billing_cycle").notNull(),
     customIntervalDays: integer("custom_interval_days"),
     category: text("category").notNull().default("other"),
-    nextRenewalDate: date("next_renewal_date", { mode: "string" }).notNull(),
+    // Nullable: only active/trial subscriptions have a next renewal date —
+    // paused/cancelled/archived ones don't, enforced in
+    // `SubscriptionsService.update()`/`create()`.
+    nextRenewalDate: date("next_renewal_date", { mode: "string" }),
     status: subscriptionStatusEnum("status").notNull().default("active"),
     trialEndDate: date("trial_end_date", { mode: "string" }),
+    // Set when a subscription transitions to "archived", cleared on restore
+    // — drives the "Archive date" column on the archived-subscriptions table.
+    archivedAt: timestamp("archived_at"),
     notes: text("notes"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

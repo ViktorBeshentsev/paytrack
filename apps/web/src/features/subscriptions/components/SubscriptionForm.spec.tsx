@@ -29,6 +29,7 @@ function makeSubscription(overrides: Partial<Subscription> = {}): Subscription {
     nextRenewalDate: "2026-09-01",
     status: "active",
     trialEndDate: null,
+    archivedAt: null,
     notes: null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -378,6 +379,55 @@ describe("SubscriptionForm", () => {
       const result = updateSubscriptionSchema.safeParse(validPayloadMinusName);
 
       expect(result.success).toBe(true);
+    });
+  });
+
+  describe("nextRenewalDate visibility by status", () => {
+    it("shows the nextRenewalDate field for the default 'active' status", () => {
+      renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+
+      expect(screen.getByLabelText(/next renewal/i)).toBeInTheDocument();
+    });
+
+    it("hides the nextRenewalDate field once status is switched to 'paused'", async () => {
+      const user = userEvent.setup();
+      renderForm(<SubscriptionForm mode="create" onSubmit={vi.fn()} />);
+
+      await user.selectOptions(screen.getByLabelText(/status/i), "paused");
+
+      expect(screen.queryByLabelText(/next renewal/i)).not.toBeInTheDocument();
+    });
+
+    it("clears nextRenewalDate when status is switched away from 'active' to 'paused'", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      renderForm(<SubscriptionForm mode="create" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByLabelText(/^name$/i), "Gym");
+      await user.type(screen.getByLabelText(/price/i), "20");
+      await user.selectOptions(screen.getByLabelText(/status/i), "paused");
+      await user.click(screen.getByRole("button", { name: /save/i }));
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ status: "paused" });
+      expect(onSubmit.mock.calls[0]?.[0]?.nextRenewalDate).toBeFalsy();
+    });
+
+    it("reveals an empty nextRenewalDate field when editing a paused subscription back to 'active', requiring a new date", async () => {
+      const user = userEvent.setup();
+      renderForm(
+        <SubscriptionForm
+          mode="edit"
+          defaultValues={makeSubscription({ status: "paused", nextRenewalDate: null })}
+          onSubmit={vi.fn()}
+        />,
+      );
+
+      expect(screen.queryByLabelText(/next renewal/i)).not.toBeInTheDocument();
+
+      await user.selectOptions(screen.getByLabelText(/status/i), "active");
+
+      expect(screen.getByLabelText(/next renewal/i)).toHaveValue("");
     });
   });
 });

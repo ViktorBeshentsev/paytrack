@@ -20,9 +20,12 @@ export interface Subscription {
   billingCycle: BillingCycle;
   customIntervalDays: number | null;
   category: SubscriptionCategory;
-  nextRenewalDate: string;
+  /** Only active/trial subscriptions have one — see `.claude/rules/domain.md`. */
+  nextRenewalDate: string | null;
   status: SubscriptionStatus;
   trialEndDate: string | null;
+  /** Set when archived, cleared on restore. */
+  archivedAt: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;

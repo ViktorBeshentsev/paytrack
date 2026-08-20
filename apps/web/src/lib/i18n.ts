@@ -23,9 +23,6 @@ import settingsUk from "@/locales/uk/settings.json";
 import profileEn from "@/locales/en/profile.json";
 import profileRu from "@/locales/ru/profile.json";
 import profileUk from "@/locales/uk/profile.json";
-import paymentHistoryEn from "@/locales/en/paymentHistory.json";
-import paymentHistoryRu from "@/locales/ru/paymentHistory.json";
-import paymentHistoryUk from "@/locales/uk/paymentHistory.json";
 import notificationsEn from "@/locales/en/notifications.json";
 import notificationsRu from "@/locales/ru/notifications.json";
 import notificationsUk from "@/locales/uk/notifications.json";
@@ -52,7 +49,6 @@ export const resources = {
     dashboard: dashboardEn,
     settings: settingsEn,
     profile: profileEn,
-    paymentHistory: paymentHistoryEn,
     notifications: notificationsEn,
     changelog: changelogEn,
   },
@@ -64,7 +60,6 @@ export const resources = {
     dashboard: dashboardRu,
     settings: settingsRu,
     profile: profileRu,
-    paymentHistory: paymentHistoryRu,
     notifications: notificationsRu,
     changelog: changelogRu,
   },
@@ -76,7 +71,6 @@ export const resources = {
     dashboard: dashboardUk,
     settings: settingsUk,
     profile: profileUk,
-    paymentHistory: paymentHistoryUk,
     notifications: notificationsUk,
     changelog: changelogUk,
   },
@@ -98,7 +92,6 @@ declare module "i18next" {
       dashboard: typeof dashboardEn;
       settings: typeof settingsEn;
       profile: typeof profileEn;
-      paymentHistory: typeof paymentHistoryEn;
       notifications: typeof notificationsEn;
       changelog: typeof changelogEn;
     };
@@ -125,7 +118,6 @@ void i18next
       "dashboard",
       "settings",
       "profile",
-      "paymentHistory",
       "notifications",
       "changelog",
     ],

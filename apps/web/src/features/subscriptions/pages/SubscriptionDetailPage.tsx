@@ -1,15 +1,11 @@
-import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppShell } from "@/components/layout/AppShell";
-import { LogPaymentDialog } from "@/features/payment-history/components/LogPaymentDialog";
-import { PaymentHistoryList } from "@/features/payment-history/components/PaymentHistoryList";
-import { usePayments } from "@/features/payment-history/hooks/usePayments";
-import { useExportPaymentHistory } from "@/features/payment-history/hooks/useExportPaymentHistory";
+import { formatCurrency } from "@/lib/format";
 import { SubscriptionForm } from "../components/SubscriptionForm";
-import { formatSubscriptionStatus } from "../format-status";
+import { BILLING_CYCLE_LABEL_KEY, CATEGORY_LABEL_KEY, formatSubscriptionStatus } from "../format-status";
 import { useSubscription } from "../hooks/useSubscription";
 import { useUpdateSubscription } from "../hooks/useUpdateSubscription";
 import { useArchiveSubscription } from "../hooks/useArchiveSubscription";
@@ -23,13 +19,6 @@ export function SubscriptionDetailPage() {
   const updateSubscription = useUpdateSubscription(id ?? "");
   const archiveSubscription = useArchiveSubscription();
   const restoreSubscription = useRestoreSubscription();
-  const {
-    data: payments,
-    isLoading: isPaymentsLoading,
-    isError: isPaymentsError,
-  } = usePayments(id);
-  const [loggingPayment, setLoggingPayment] = useState(false);
-  const exportPaymentHistory = useExportPaymentHistory();
 
   return (
     <AppShell>
@@ -50,7 +39,7 @@ export function SubscriptionDetailPage() {
                   {formatSubscriptionStatus(subscription, t)}
                 </span>
               </div>
-              {subscription.status === "archived" ? (
+              {subscription.status === "archived" && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -63,7 +52,8 @@ export function SubscriptionDetailPage() {
                 >
                   {t("detail.restore")}
                 </Button>
-              ) : (
+              )}
+              {(subscription.status === "paused" || subscription.status === "cancelled") && (
                 <Button
                   variant="destructive"
                   size="sm"
@@ -84,73 +74,70 @@ export function SubscriptionDetailPage() {
                   {((archiveSubscription.error ?? restoreSubscription.error) as Error).message}
                 </p>
               )}
-              {updateSubscription.isError && (
-                <p className="mb-3 text-sm text-destructive">
-                  {(updateSubscription.error as Error).message}
-                </p>
+              {subscription.status === "archived" ? (
+                // An archived subscription can't be edited directly — its
+                // status has no corresponding option in the form's status
+                // dropdown (archived is only ever reached via the Archive
+                // action), so rendering the full editable form here would
+                // submit a mismatched/invalid status. Show a read-only
+                // summary instead; editing resumes once restored.
+                <div className="flex flex-col gap-3 text-sm">
+                  <p className="text-muted-foreground">{t("detail.archivedNotice")}</p>
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t("form.priceLabel")}</p>
+                      <p className="text-foreground">
+                        {formatCurrency(Number(subscription.price), subscription.currency)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t("form.billingCycleLabel")}</p>
+                      <p className="text-foreground">
+                        {t(BILLING_CYCLE_LABEL_KEY[subscription.billingCycle])}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t("form.categoryLabel")}</p>
+                      <p className="text-foreground">{t(CATEGORY_LABEL_KEY[subscription.category])}</p>
+                    </div>
+                  </div>
+                  {subscription.notes && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t("form.notesLabel")}</p>
+                      <p className="whitespace-pre-wrap text-foreground">{subscription.notes}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {updateSubscription.isError && (
+                    <p className="mb-3 text-sm text-destructive">
+                      {(updateSubscription.error as Error).message}
+                    </p>
+                  )}
+                  <SubscriptionForm
+                    mode="edit"
+                    defaultValues={subscription}
+                    submitting={updateSubscription.isPending}
+                    submitLabel={t("detail.saveChangesLabel")}
+                    onCancel={() => navigate("/subscriptions")}
+                    onSubmit={(values) => {
+                      // `mutate` (not `mutateAsync`) so a rejected request
+                      // doesn't also surface as an unhandled promise
+                      // rejection — the error is already reflected via
+                      // `updateSubscription.isError` above, and `onSuccess`
+                      // is the only case that should navigate.
+                      updateSubscription.mutate(values, {
+                        onSuccess: () => navigate("/subscriptions"),
+                      });
+                    }}
+                  />
+                </>
               )}
-              <SubscriptionForm
-                mode="edit"
-                defaultValues={subscription}
-                submitting={updateSubscription.isPending}
-                submitLabel={t("detail.saveChangesLabel")}
-                onCancel={() => navigate("/subscriptions")}
-                onSubmit={(values) => {
-                  // `mutate` (not `mutateAsync`) so a rejected request doesn't
-                  // also surface as an unhandled promise rejection — the
-                  // error is already reflected via
-                  // `updateSubscription.isError` above, and `onSuccess` is
-                  // the only case that should navigate.
-                  updateSubscription.mutate(values, {
-                    onSuccess: () => navigate("/subscriptions"),
-                  });
-                }}
-              />
-            </CardContent>
-          </Card>
-        )}
-
-        {subscription && (
-          <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>{t("detail.paymentHistory")}</CardTitle>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => exportPaymentHistory.mutate()}
-                  disabled={exportPaymentHistory.isPending}
-                >
-                  {exportPaymentHistory.isPending ? t("detail.exporting") : t("detail.exportCsv")}
-                </Button>
-                <Button size="sm" onClick={() => setLoggingPayment(true)}>
-                  {t("detail.logPayment")}
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {exportPaymentHistory.isError && (
-                <p className="mb-3 text-sm text-destructive">{t("detail.exportError")}</p>
-              )}
-              <PaymentHistoryList
-                subscriptionId={subscription.id}
-                payments={payments ?? []}
-                isLoading={isPaymentsLoading}
-                isError={isPaymentsError}
-              />
             </CardContent>
           </Card>
         )}
       </div>
-
-      {subscription && (
-        <LogPaymentDialog
-          open={loggingPayment}
-          subscriptionId={subscription.id}
-          defaultCurrency={subscription.currency}
-          onClose={() => setLoggingPayment(false)}
-        />
-      )}
     </AppShell>
   );
 }

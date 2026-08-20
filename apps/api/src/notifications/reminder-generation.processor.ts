@@ -125,6 +125,16 @@ export class ReminderGenerationProcessor extends WorkerHost implements OnModuleI
 
     for (const sub of subs) {
       if (sub.status === "active") {
+        // Active subscriptions always have a nextRenewalDate (enforced in
+        // SubscriptionsService.update()/create()) — this guard is defensive,
+        // not an expected steady state.
+        if (!sub.nextRenewalDate) {
+          this.logger.warn(
+            `Subscription ${sub.id} has status "active" but no nextRenewalDate — skipping.`,
+          );
+          continue;
+        }
+
         // Roll the renewal date forward past any cycles that have already
         // elapsed (handles the job having been down/skipped for a while too).
         const renewalDate = this.advanceUntilFuture(

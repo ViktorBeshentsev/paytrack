@@ -89,6 +89,58 @@ describe("updateSubscriptionSchema — trial nextRenewalDate/trialEndDate refine
   });
 });
 
+describe("createSubscriptionSchema — nextRenewalDate required/forbidden by status", () => {
+  it("requires nextRenewalDate when status is 'active'", () => {
+    const result = createSubscriptionSchema.safeParse({
+      name: "Netflix",
+      price: 15.99,
+      currency: "USD",
+      billingCycle: "monthly",
+      category: "entertainment",
+      status: "active",
+      nextRenewalDate: null,
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path.join(".") === "nextRenewalDate");
+      expect(issue?.message).toMatch(/nextRenewalDate is required/);
+    }
+  });
+
+  it("rejects nextRenewalDate being set when status is 'paused'", () => {
+    const result = createSubscriptionSchema.safeParse({
+      name: "Netflix",
+      price: 15.99,
+      currency: "USD",
+      billingCycle: "monthly",
+      category: "entertainment",
+      status: "paused",
+      nextRenewalDate: "2026-09-01",
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path.join(".") === "nextRenewalDate");
+      expect(issue?.message).toMatch(/nextRenewalDate must not be set/);
+    }
+  });
+
+  it("accepts a paused subscription with nextRenewalDate explicitly null", () => {
+    const result = createSubscriptionSchema.safeParse({
+      name: "Netflix",
+      price: 15.99,
+      currency: "USD",
+      billingCycle: "monthly",
+      category: "entertainment",
+      status: "paused",
+      nextRenewalDate: null,
+    });
+
+    expect(result.success).toBe(true);
+  });
+});
+
 describe("updateSubscriptionSchema — status default must not leak from the shared base shape", () => {
   it("leaves status undefined on a partial update payload that omits it entirely", () => {
     // Regression test for a real bug: `subscriptionStatusSchema.default("active")`

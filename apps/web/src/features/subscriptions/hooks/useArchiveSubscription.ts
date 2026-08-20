@@ -3,10 +3,9 @@ import type { Subscription } from "../types";
 import { apiClient } from "@/lib/api-client";
 
 /**
- * Archiving replaced hard-delete entirely: a subscription with logged
- * payments could never be hard-deleted (the `payment_history` FK is
- * `onDelete: "restrict"`), and archiving sidesteps that friction — it's just
- * a status change, so payment history is untouched either way.
+ * Archiving replaced hard-delete entirely — it's just a status change.
+ * Only paused/cancelled subscriptions can be archived (enforced by the
+ * backend); the button is hidden for active/trial ones.
  */
 export function useArchiveSubscription() {
   const queryClient = useQueryClient();

@@ -14,8 +14,8 @@ describe("useRestoreSubscription", () => {
     vi.mocked(apiClient.patch).mockReset();
   });
 
-  it("patches the subscription's status back to active", async () => {
-    vi.mocked(apiClient.patch).mockResolvedValue({ id: "sub-1", status: "active" });
+  it("patches the subscription's status back to paused", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue({ id: "sub-1", status: "paused" });
 
     const { result } = renderHook(() => useRestoreSubscription(), {
       wrapper: withQueryClient(),
@@ -25,11 +25,11 @@ describe("useRestoreSubscription", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(apiClient.patch).toHaveBeenCalledWith("/api/subscriptions/sub-1", { status: "active" });
+    expect(apiClient.patch).toHaveBeenCalledWith("/api/subscriptions/sub-1", { status: "paused" });
   });
 
   it("invalidates the subscriptions list cache on success", async () => {
-    vi.mocked(apiClient.patch).mockResolvedValue({ id: "sub-1", status: "active" });
+    vi.mocked(apiClient.patch).mockResolvedValue({ id: "sub-1", status: "paused" });
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });

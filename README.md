@@ -6,9 +6,8 @@ A subscription tracker: manage recurring subscriptions across currencies, see sp
 
 - **Subscriptions CRUD** — track name, price, currency, billing cycle (weekly/monthly/quarterly/yearly/custom), category, and renewal date.
 - **Trial periods** — mark a subscription as trialing with a trial end date; it auto-converts to active (and starts counting toward spend) once the trial ends.
-- **Payment history** — log individual payments (amount, date, status, notes) against a subscription as an immutable, per-subscription record.
-- **Archive instead of delete** — subscriptions are archived, not hard-deleted, so payment history is never at risk; an archived subscription can be restored back to active at any time.
-- **CSV export** — download all of your subscriptions or your full payment history as CSV, from the subscriptions list and a subscription's payment history section respectively.
+- **Archive instead of delete** — a paused or cancelled subscription can be archived instead of hard-deleted; archived subscriptions are listed separately and can be restored back to paused at any time. Archiving is only available once a subscription is paused or cancelled.
+- **CSV export** — download all of your subscriptions as CSV from the subscriptions list.
 - **Multi-currency dashboard** — spend-over-time and spend-by-category charts, upcoming renewals, all converted to your chosen base currency via daily-refreshed FX rates.
 - **In-app reminders** — renewal and trial-ending notifications generated on a schedule (7/3/1/0 days out), with a notifications bell in the UI.
 - **Auth** — email/password and Google OAuth (via Better Auth), multi-tenant (every user only ever sees their own data).

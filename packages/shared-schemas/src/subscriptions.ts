@@ -72,8 +72,9 @@ const subscriptionBaseShape = {
   // Plain ISO "YYYY-MM-DD" string — matches the HTML date input's value and
   // the Drizzle `date` column's string mode, so no Date <-> string
   // conversion (and no OpenAPI JSON-schema-for-Date issues) is needed
-  // anywhere along the stack.
-  nextRenewalDate: z.iso.date(),
+  // anywhere along the stack. Nullable: only active/trial subscriptions have
+  // one — see the refinement below.
+  nextRenewalDate: z.iso.date().nullable(),
   // No `.default("active")` here: Zod's `.partial()` (used below for
   // `updateSubscriptionSchema`) wraps a field in `.optional()` but does NOT
   // suppress an inner `.default()` — an update payload that simply omits
@@ -173,6 +174,33 @@ function withSubscriptionRefinements<
         code: "custom",
         path: ["nextRenewalDate"],
         message: "nextRenewalDate must not be before trialEndDate while status is 'trial'",
+      });
+    }
+
+    // Only active/trial subscriptions are ever actually renewing — a
+    // paused/cancelled/archived subscription has no next renewal date.
+    // Only enforced when `status` is actually present in the payload (same
+    // reasoning as the trialEndDate checks above): a partial update that
+    // doesn't touch `status` can't be judged from the payload alone, so
+    // that case is re-checked against the DB row in
+    // `SubscriptionsService.update()` instead.
+    const nextRenewalDate = record.nextRenewalDate;
+    const hasNextRenewalDate = nextRenewalDate !== undefined && nextRenewalDate !== null;
+    const isRenewingStatus = record.status === "active" || record.status === "trial";
+
+    if (record.status !== undefined && isRenewingStatus && !hasNextRenewalDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["nextRenewalDate"],
+        message: "nextRenewalDate is required when status is 'active' or 'trial'",
+      });
+    }
+
+    if (record.status !== undefined && !isRenewingStatus && hasNextRenewalDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["nextRenewalDate"],
+        message: "nextRenewalDate must not be set unless status is 'active' or 'trial'",
       });
     }
   });

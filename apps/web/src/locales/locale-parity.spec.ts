@@ -14,9 +14,6 @@ import ukDashboard from "./uk/dashboard.json";
 import enNotifications from "./en/notifications.json";
 import ruNotifications from "./ru/notifications.json";
 import ukNotifications from "./uk/notifications.json";
-import enPaymentHistory from "./en/paymentHistory.json";
-import ruPaymentHistory from "./ru/paymentHistory.json";
-import ukPaymentHistory from "./uk/paymentHistory.json";
 import enProfile from "./en/profile.json";
 import ruProfile from "./ru/profile.json";
 import ukProfile from "./uk/profile.json";
@@ -51,7 +48,6 @@ const NAMESPACES: Record<string, { en: JsonValue; ru: JsonValue; uk: JsonValue }
   changelog: { en: enChangelog, ru: ruChangelog, uk: ukChangelog },
   dashboard: { en: enDashboard, ru: ruDashboard, uk: ukDashboard },
   notifications: { en: enNotifications, ru: ruNotifications, uk: ukNotifications },
-  paymentHistory: { en: enPaymentHistory, ru: ruPaymentHistory, uk: ukPaymentHistory },
   profile: { en: enProfile, ru: ruProfile, uk: ukProfile },
   settings: { en: enSettings, ru: ruSettings, uk: ukSettings },
   subscriptions: { en: enSubscriptions, ru: ruSubscriptions, uk: ukSubscriptions },
