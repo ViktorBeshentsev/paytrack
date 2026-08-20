@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { LogPaymentDialog } from "@/features/payment-history/components/LogPaymentDialog";
 import { PaymentHistoryList } from "@/features/payment-history/components/PaymentHistoryList";
 import { usePayments } from "@/features/payment-history/hooks/usePayments";
+import { useExportPaymentHistory } from "@/features/payment-history/hooks/useExportPaymentHistory";
 import { SubscriptionForm } from "../components/SubscriptionForm";
 import { formatSubscriptionStatus } from "../format-status";
 import { useSubscription } from "../hooks/useSubscription";
@@ -26,6 +27,7 @@ export function SubscriptionDetailPage() {
     isError: isPaymentsError,
   } = usePayments(id);
   const [loggingPayment, setLoggingPayment] = useState(false);
+  const exportPaymentHistory = useExportPaymentHistory();
 
   return (
     <AppShell>
@@ -90,11 +92,26 @@ export function SubscriptionDetailPage() {
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>Payment history</CardTitle>
-              <Button size="sm" onClick={() => setLoggingPayment(true)}>
-                Log a payment
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => exportPaymentHistory.mutate()}
+                  disabled={exportPaymentHistory.isPending}
+                >
+                  {exportPaymentHistory.isPending ? "Exporting..." : "Export CSV"}
+                </Button>
+                <Button size="sm" onClick={() => setLoggingPayment(true)}>
+                  Log a payment
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
+              {exportPaymentHistory.isError && (
+                <p className="mb-3 text-sm text-destructive">
+                  Failed to export payment history. Please try again.
+                </p>
+              )}
               <PaymentHistoryList
                 subscriptionId={subscription.id}
                 payments={payments ?? []}

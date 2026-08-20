@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   Patch,
   Post,
@@ -26,6 +27,16 @@ export class SubscriptionsController {
   @Get()
   findAll(@CurrentUser() user: AuthUser, @Query() query: ListSubscriptionsQueryDto) {
     return this.subscriptionsService.findAll(user!.id, query);
+  }
+
+  // Registered before the `:id` route below: NestJS route matching is
+  // order-sensitive, and a literal path like "export.csv" would otherwise be
+  // captured by `GET :id` first.
+  @Get("export.csv")
+  @Header("Content-Type", "text/csv; charset=utf-8")
+  @Header("Content-Disposition", 'attachment; filename="subscriptions.csv"')
+  exportCsv(@CurrentUser() user: AuthUser) {
+    return this.subscriptionsService.exportCsv(user!.id);
   }
 
   @Get(":id")

@@ -15,6 +15,7 @@ import { PaymentHistoryService } from "./payment-history.service";
 function chainable(result: unknown, capturedValues?: unknown[], capturedWhere?: unknown[]) {
   const obj: Record<string, unknown> = {
     from: () => obj,
+    innerJoin: () => obj,
     where: (condition: unknown) => {
       capturedWhere?.push(condition);
       return obj;
@@ -224,6 +225,50 @@ describe("PaymentHistoryService", () => {
         }),
       ).rejects.toThrow(NotFoundException);
       expect(db.insert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("exportCsv", () => {
+    it("returns a CSV export of the current user's payment history with correct headers and escaping", async () => {
+      const rows = [
+        {
+          subscriptionName: 'Weird, "Streaming" Co',
+          amount: "12.50",
+          currency: "USD",
+          paidOn: "2026-08-01",
+          paymentStatus: "paid",
+        },
+      ];
+      db.select.mockReturnValue(chainable(rows));
+
+      const csv = await service.exportCsv(USER_ID);
+      const lines = csv.split("\n");
+
+      expect(lines[0]).toBe("Subscription,Amount,Currency,Paid On,Status");
+      // A comma and double quote in the subscription name must be escaped
+      // RFC4180-style: wrapped in quotes, with internal quotes doubled.
+      expect(lines[1]).toBe('"Weird, ""Streaming"" Co",12.50,USD,2026-08-01,paid');
+    });
+
+    it("scopes the export query by the current user's id (cross-tenant: never includes another user's rows)", async () => {
+      const capturedWhere: unknown[] = [];
+      db.select.mockReturnValue(chainable([], undefined, capturedWhere));
+
+      await service.exportCsv(OTHER_USER_ID);
+
+      expect(capturedWhere).toHaveLength(1);
+      const description = describeWhereCondition(capturedWhere[0]);
+      expect(description).toContain("col:user_id");
+      expect(description).toContain(`val:${JSON.stringify(OTHER_USER_ID)}`);
+      expect(description).not.toContain(`val:${JSON.stringify(USER_ID)}`);
+    });
+
+    it("returns an empty-but-valid CSV (header only) when the user has no payment history", async () => {
+      db.select.mockReturnValue(chainable([]));
+
+      const csv = await service.exportCsv(USER_ID);
+
+      expect(csv).toBe("Subscription,Amount,Currency,Paid On,Status");
     });
   });
 

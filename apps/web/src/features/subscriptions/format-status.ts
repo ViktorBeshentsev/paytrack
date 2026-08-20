@@ -1,3 +1,5 @@
+import type { SubscriptionStatus } from "@paytrack/shared-schemas";
+import type { BadgeProps } from "@/components/ui/badge";
 import type { Subscription } from "./types";
 
 /** Matches `UpcomingRenewalsTable.tsx`'s date-formatting convention. */
@@ -26,4 +28,16 @@ export function formatSubscriptionStatus(
       : "Trial";
   }
   return capitalize(subscription.status);
+}
+
+const STATUS_BADGE_VARIANT: Record<SubscriptionStatus, BadgeProps["variant"]> = {
+  active: "success",
+  trial: "success",
+  paused: "outline",
+  cancelled: "outline",
+};
+
+/** Badge variant for a subscription's status — see `Badge`'s variants in `ui/badge.tsx`. */
+export function subscriptionStatusBadgeVariant(status: SubscriptionStatus): BadgeProps["variant"] {
+  return STATUS_BADGE_VARIANT[status];
 }

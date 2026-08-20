@@ -20,7 +20,7 @@ function formatPaidOn(iso: string): string {
 }
 
 const STATUS_BADGE_VARIANT: Record<PaymentStatus, BadgeProps["variant"]> = {
-  paid: "default",
+  paid: "success",
   failed: "destructive",
   refunded: "outline",
 };

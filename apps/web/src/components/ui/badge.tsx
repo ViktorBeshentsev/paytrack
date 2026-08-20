@@ -14,6 +14,7 @@ export const badgeVariants = cva(
       variant: {
         default: "bg-primary/10 text-primary",
         destructive: "bg-destructive/10 text-destructive",
+        success: "bg-success/10 text-success",
         outline: "border border-input text-foreground",
       },
     },

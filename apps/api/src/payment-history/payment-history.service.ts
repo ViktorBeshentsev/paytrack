@@ -1,8 +1,9 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { CreatePaymentInput } from "@paytrack/shared-schemas";
 import { and, desc, eq } from "drizzle-orm";
+import { toCsv } from "../common/csv.util";
 import { DRIZZLE, type DrizzleDb } from "../db/drizzle.module";
-import { paymentHistory } from "../db/schema";
+import { paymentHistory, subscriptions } from "../db/schema";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 
 @Injectable()
@@ -27,6 +28,40 @@ export class PaymentHistoryService {
       .from(paymentHistory)
       .where(and(eq(paymentHistory.subscriptionId, subscriptionId), eq(paymentHistory.userId, userId)))
       .orderBy(desc(paymentHistory.paidOn));
+  }
+
+  /**
+   * Builds a CSV export of every payment-history row owned by `userId`,
+   * across all of their subscriptions (unlike `list`, which is scoped to a
+   * single subscription). Scoped directly by `payment_history.userId` (the
+   * denormalized column, same as `remove()`) rather than through a
+   * subscription-ownership lookup — the join to `subscriptions` here is only
+   * to read the subscription's name for display, not for authorization.
+   */
+  async exportCsv(userId: string): Promise<string> {
+    const rows = await this.db
+      .select({
+        subscriptionName: subscriptions.name,
+        amount: paymentHistory.amount,
+        currency: paymentHistory.currency,
+        paidOn: paymentHistory.paidOn,
+        paymentStatus: paymentHistory.paymentStatus,
+      })
+      .from(paymentHistory)
+      .innerJoin(subscriptions, eq(paymentHistory.subscriptionId, subscriptions.id))
+      .where(eq(paymentHistory.userId, userId))
+      .orderBy(desc(paymentHistory.paidOn));
+
+    return toCsv(
+      ["Subscription", "Amount", "Currency", "Paid On", "Status"],
+      rows.map((row) => [
+        row.subscriptionName,
+        row.amount,
+        row.currency,
+        row.paidOn,
+        row.paymentStatus,
+      ]),
+    );
   }
 
   async create(userId: string, subscriptionId: string, input: CreatePaymentInput) {

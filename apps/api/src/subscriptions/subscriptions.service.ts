@@ -12,6 +12,7 @@ import type {
   UpdateSubscriptionInput,
 } from "@paytrack/shared-schemas";
 import { and, asc, eq } from "drizzle-orm";
+import { toCsv } from "../common/csv.util";
 import { DRIZZLE, type DrizzleDb } from "../db/drizzle.module";
 import { subscriptions } from "../db/schema";
 
@@ -83,6 +84,28 @@ export class SubscriptionsService {
       .from(subscriptions)
       .where(and(...conditions))
       .orderBy(asc(subscriptions.nextRenewalDate));
+  }
+
+  /**
+   * Builds a CSV export of every subscription owned by `userId`, reusing
+   * `findAll` (unfiltered) rather than a new raw query — see
+   * `.claude/rules/backend.md`.
+   */
+  async exportCsv(userId: string): Promise<string> {
+    const rows = await this.findAll(userId);
+
+    return toCsv(
+      ["Name", "Price", "Currency", "Billing Cycle", "Status", "Next Renewal Date", "Category"],
+      rows.map((row) => [
+        row.name,
+        row.price,
+        row.currency,
+        row.billingCycle,
+        row.status,
+        row.nextRenewalDate,
+        row.category,
+      ]),
+    );
   }
 
   async findOne(userId: string, id: string) {

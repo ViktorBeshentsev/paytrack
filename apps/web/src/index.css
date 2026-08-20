@@ -19,6 +19,8 @@
   --primary-foreground: #ffffff;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
+  --success: #16a34a;
+  --success-foreground: #ffffff;
   --ring: #94a3b8;
 }
 
@@ -35,6 +37,8 @@
   --primary-foreground: #ffffff;
   --destructive: #e66767;
   --destructive-foreground: #1a1a19;
+  --success: #4ade80;
+  --success-foreground: #0d0d0d;
   --ring: #52525b;
 }
 
@@ -51,6 +55,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-ring: var(--ring);
 }
 

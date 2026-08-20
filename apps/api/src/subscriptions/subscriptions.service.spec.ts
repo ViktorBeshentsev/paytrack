@@ -8,12 +8,17 @@ import { SubscriptionsService } from "./subscriptions.service";
  * Builds a chainable mock that mimics Drizzle's query builder: every method
  * returns itself so `.from().where().orderBy()` etc. can be called in any
  * order/depth, and the object is awaitable (`.then`) at any point, resolving
- * to `result` — matching how Drizzle's QueryPromise works.
+ * to `result` — matching how Drizzle's QueryPromise works. When `capturedWhere`
+ * is supplied, every `where(...)` condition is recorded into it so a test can
+ * assert on exactly which columns/values the query was scoped by.
  */
-function chainable(result: unknown, setCalls?: unknown[]) {
+function chainable(result: unknown, setCalls?: unknown[], capturedWhere?: unknown[]) {
   const obj: Record<string, unknown> = {
     from: () => obj,
-    where: () => obj,
+    where: (condition: unknown) => {
+      capturedWhere?.push(condition);
+      return obj;
+    },
     orderBy: () => obj,
     limit: () => obj,
     values: () => obj,
@@ -26,6 +31,35 @@ function chainable(result: unknown, setCalls?: unknown[]) {
       Promise.resolve(result).then(resolve, reject),
   };
   return obj;
+}
+
+/**
+ * Flattens a Drizzle `SQL`/`Column`/`Param` condition tree (as built by
+ * `and(eq(...), ...)`) into a plain string of `col:<name>`/`val:<value>`
+ * tokens — matches the equivalent helper in `payment-history.service.spec.ts`,
+ * so a test can assert on which columns/values a captured `where(...)`
+ * condition actually references without depending on Drizzle's internal
+ * class shapes.
+ */
+function describeWhereCondition(node: unknown, seen = new Set<unknown>()): string {
+  if (node === null || typeof node !== "object" || seen.has(node)) {
+    return "";
+  }
+  seen.add(node);
+
+  const record = node as Record<string, unknown>;
+  if (typeof record.name === "string" && "table" in record) {
+    return `col:${record.name}`;
+  }
+  if ("value" in record && !Array.isArray(record.value)) {
+    return `val:${JSON.stringify(record.value)}`;
+  }
+  if (Array.isArray(node)) {
+    return node.map((child) => describeWhereCondition(child, seen)).join("|");
+  }
+  return Object.values(record)
+    .map((child) => describeWhereCondition(child, seen))
+    .join("|");
 }
 
 /** "YYYY-MM-DD" for tomorrow, in UTC — a safely-future trialEndDate for tests. */
@@ -327,6 +361,54 @@ describe("SubscriptionsService", () => {
       });
 
       expect(result.status).toBe("active");
+    });
+  });
+
+  describe("exportCsv", () => {
+    it("returns a CSV export of the current user's subscriptions with correct headers and escaping", async () => {
+      const rows = [
+        makeRow({
+          name: 'Weird, "Streaming" Co',
+          price: "12.50",
+          currency: "USD",
+          billingCycle: "monthly",
+          status: "active",
+          nextRenewalDate: "2026-09-01",
+          category: "entertainment",
+        }),
+      ];
+      db.select.mockReturnValue(chainable(rows));
+
+      const csv = await service.exportCsv(USER_ID);
+      const lines = csv.split("\n");
+
+      expect(lines[0]).toBe("Name,Price,Currency,Billing Cycle,Status,Next Renewal Date,Category");
+      // A comma and double quote in the name must be escaped RFC4180-style:
+      // wrapped in quotes, with internal quotes doubled.
+      expect(lines[1]).toBe(
+        '"Weird, ""Streaming"" Co",12.50,USD,monthly,active,2026-09-01,entertainment',
+      );
+    });
+
+    it("scopes the export query by the current user's id (cross-tenant: never includes another user's rows)", async () => {
+      const capturedWhere: unknown[] = [];
+      db.select.mockReturnValue(chainable([], undefined, capturedWhere));
+
+      await service.exportCsv(OTHER_USER_ID);
+
+      expect(capturedWhere).toHaveLength(1);
+      const description = describeWhereCondition(capturedWhere[0]);
+      expect(description).toContain("col:user_id");
+      expect(description).toContain(`val:${JSON.stringify(OTHER_USER_ID)}`);
+      expect(description).not.toContain(`val:${JSON.stringify(USER_ID)}`);
+    });
+
+    it("returns an empty-but-valid CSV (header only) when the user has no subscriptions", async () => {
+      db.select.mockReturnValue(chainable([]));
+
+      const csv = await service.exportCsv(USER_ID);
+
+      expect(csv).toBe("Name,Price,Currency,Billing Cycle,Status,Next Renewal Date,Category");
     });
   });
 });

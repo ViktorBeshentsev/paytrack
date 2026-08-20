@@ -7,7 +7,7 @@ import { SubscriptionsListPage } from "./SubscriptionsListPage";
 import type { Subscription } from "../types";
 
 vi.mock("@/lib/api-client", () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn(), download: vi.fn() },
 }));
 
 vi.mock("@/lib/auth-client", () => ({
@@ -51,6 +51,7 @@ describe("SubscriptionsListPage", () => {
   beforeEach(() => {
     vi.mocked(apiClient.get).mockReset();
     vi.mocked(apiClient.delete).mockReset().mockResolvedValue(undefined);
+    vi.mocked(apiClient.download).mockReset().mockResolvedValue(undefined);
   });
 
   it("shows a loading state while subscriptions are being fetched", () => {
@@ -172,6 +173,65 @@ describe("SubscriptionsListPage", () => {
       await screen.findByText(
         "Cannot delete a subscription with payment history. Delete its payment history first.",
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("renders a success-variant status badge for active/trial and a neutral one for paused/cancelled", async () => {
+    mockApiGet([
+      makeSubscription({ id: "sub-1", name: "Netflix", status: "active" }),
+      makeSubscription({ id: "sub-2", name: "Notion", status: "trial", trialEndDate: "2026-09-10" }),
+      makeSubscription({ id: "sub-3", name: "Spotify", status: "paused" }),
+      makeSubscription({ id: "sub-4", name: "Hulu", status: "cancelled" }),
+    ]);
+
+    renderWithRouter(<SubscriptionsListPage />);
+    await screen.findByText("Netflix");
+    const table = within(screen.getByRole("table"));
+
+    expect(table.getByText("Active")).toHaveClass("bg-success/10", "text-success");
+    expect(table.getByText(/Trial · ends/)).toHaveClass("bg-success/10", "text-success");
+    expect(table.getByText("Paused")).toHaveClass("border", "text-foreground");
+    expect(table.getByText("Cancelled")).toHaveClass("border", "text-foreground");
+  });
+
+  it("exports subscriptions as CSV, disabling the button while the download is in flight", async () => {
+    const user = userEvent.setup();
+    mockApiGet([makeSubscription()]);
+    let resolveDownload: () => void = () => {};
+    vi.mocked(apiClient.download).mockReturnValue(
+      new Promise((resolve) => {
+        resolveDownload = () => resolve(undefined);
+      }),
+    );
+
+    renderWithRouter(<SubscriptionsListPage />);
+    await screen.findByText("Netflix");
+
+    const exportButton = screen.getByRole("button", { name: "Export CSV" });
+    await user.click(exportButton);
+
+    expect(apiClient.download).toHaveBeenCalledWith(
+      "/api/subscriptions/export.csv",
+      "subscriptions.csv",
+    );
+    expect(await screen.findByRole("button", { name: "Exporting..." })).toBeDisabled();
+
+    resolveDownload();
+    expect(await screen.findByRole("button", { name: "Export CSV" })).not.toBeDisabled();
+  });
+
+  it("shows an error message when the CSV export fails", async () => {
+    const user = userEvent.setup();
+    mockApiGet([makeSubscription()]);
+    vi.mocked(apiClient.download).mockRejectedValue(new Error("network down"));
+
+    renderWithRouter(<SubscriptionsListPage />);
+    await screen.findByText("Netflix");
+
+    await user.click(screen.getByRole("button", { name: "Export CSV" }));
+
+    expect(
+      await screen.findByText("Failed to export subscriptions. Please try again."),
     ).toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SubscriptionStatus } from "@paytrack/shared-schemas";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -9,7 +10,8 @@ import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
 import { useSubscriptions } from "../hooks/useSubscriptions";
 import { useDeleteSubscription } from "../hooks/useDeleteSubscription";
-import { formatSubscriptionStatus } from "../format-status";
+import { useExportSubscriptions } from "../hooks/useExportSubscriptions";
+import { formatSubscriptionStatus, subscriptionStatusBadgeVariant } from "../format-status";
 import type { Subscription } from "../types";
 
 function formatPrice(price: string, currency: string) {
@@ -24,16 +26,31 @@ export function SubscriptionsListPage() {
   );
   const deleteSubscription = useDeleteSubscription();
   const [pendingDelete, setPendingDelete] = useState<Subscription | null>(null);
+  const exportSubscriptions = useExportSubscriptions();
 
   return (
     <AppShell>
       <div className="flex flex-col gap-6">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold">Subscriptions</h1>
-          <Link to="/subscriptions/new" className={cn(buttonVariants())}>
-            New subscription
-          </Link>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => exportSubscriptions.mutate()}
+              disabled={exportSubscriptions.isPending}
+            >
+              {exportSubscriptions.isPending ? "Exporting..." : "Export CSV"}
+            </Button>
+            <Link to="/subscriptions/new" className={cn(buttonVariants())}>
+              New subscription
+            </Link>
+          </div>
         </div>
+        {exportSubscriptions.isError && (
+          <p className="text-sm text-destructive">
+            Failed to export subscriptions. Please try again.
+          </p>
+        )}
 
         <Card>
           <CardHeader className="flex-row items-center justify-between">
@@ -98,7 +115,11 @@ export function SubscriptionsListPage() {
                         <td className="py-2 pr-4">
                           {new Date(subscription.nextRenewalDate).toLocaleDateString()}
                         </td>
-                        <td className="py-2 pr-4">{formatSubscriptionStatus(subscription)}</td>
+                        <td className="py-2 pr-4">
+                          <Badge variant={subscriptionStatusBadgeVariant(subscription.status)}>
+                            {formatSubscriptionStatus(subscription)}
+                          </Badge>
+                        </td>
                         <td className="py-2 pr-4 text-right">
                           <div className="flex justify-end gap-2">
                             <Link

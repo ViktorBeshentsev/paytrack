@@ -15,7 +15,7 @@ vi.mock("react-router-dom", async () => {
 });
 
 vi.mock("@/lib/api-client", () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn(), download: vi.fn() },
 }));
 
 vi.mock("@/lib/auth-client", () => ({
@@ -90,6 +90,7 @@ describe("SubscriptionDetailPage", () => {
     vi.mocked(apiClient.get).mockReset();
     vi.mocked(apiClient.patch).mockReset();
     vi.mocked(apiClient.delete).mockReset().mockResolvedValue(undefined);
+    vi.mocked(apiClient.download).mockReset().mockResolvedValue(undefined);
   });
 
   it("shows a loading state while the subscription is being fetched", () => {
@@ -191,5 +192,50 @@ describe("SubscriptionDetailPage", () => {
     expect(await screen.findByText("Payment history")).toBeInTheDocument();
     expect(await screen.findByText("$15.99")).toBeInTheDocument();
     expect(screen.getByText("paid")).toBeInTheDocument();
+    expect(screen.getByText("paid")).toHaveClass("bg-success/10", "text-success");
+  });
+
+  it("exports payment history as CSV, disabling the button while the download is in flight", async () => {
+    const user = userEvent.setup();
+    mockApiGet({
+      subscription: makeSubscription(),
+      payments: [makePayment()],
+    });
+    let resolveDownload: () => void = () => {};
+    vi.mocked(apiClient.download).mockReturnValue(
+      new Promise((resolve) => {
+        resolveDownload = () => resolve(undefined);
+      }),
+    );
+
+    renderDetailPage();
+    await screen.findByText("Payment history");
+
+    const exportButton = screen.getByRole("button", { name: "Export CSV" });
+    await user.click(exportButton);
+
+    expect(apiClient.download).toHaveBeenCalledWith(
+      "/api/payment-history/export.csv",
+      "payment-history.csv",
+    );
+    expect(await screen.findByRole("button", { name: "Exporting..." })).toBeDisabled();
+
+    resolveDownload();
+    expect(await screen.findByRole("button", { name: "Export CSV" })).not.toBeDisabled();
+  });
+
+  it("shows an error message when the payment history CSV export fails", async () => {
+    const user = userEvent.setup();
+    mockApiGet({ subscription: makeSubscription(), payments: [makePayment()] });
+    vi.mocked(apiClient.download).mockRejectedValue(new Error("network down"));
+
+    renderDetailPage();
+    await screen.findByText("Payment history");
+
+    await user.click(screen.getByRole("button", { name: "Export CSV" }));
+
+    expect(
+      await screen.findByText("Failed to export payment history. Please try again."),
+    ).toBeInTheDocument();
   });
 });

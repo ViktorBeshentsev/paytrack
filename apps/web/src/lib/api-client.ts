@@ -25,6 +25,42 @@ function buildUrl(path: string, params?: QueryParams): string {
   return url.toString();
 }
 
+function filenameFromContentDisposition(header: string | null, fallback: string): string {
+  const match = header?.match(/filename="?([^";]+)"?/i);
+  return match?.[1] ?? fallback;
+}
+
+/**
+ * Downloads a file (e.g. a CSV export) via the same base URL + cookie-session
+ * credentials as the JSON `request()` helper below, then triggers a
+ * browser save via a temporary object-URL anchor. Needed because prod runs
+ * the API on a different origin than the web app (Render) — a plain
+ * `<a href="...">` wouldn't reliably carry cross-origin session cookies.
+ */
+async function download(path: string, fallbackFilename: string): Promise<void> {
+  const url = buildUrl(path);
+  const response = await fetch(url, { credentials: "include" });
+
+  if (!response.ok) {
+    throw new ApiError(response.statusText, response.status, undefined);
+  }
+
+  const blob = await response.blob();
+  const filename = filenameFromContentDisposition(
+    response.headers.get("Content-Disposition"),
+    fallbackFilename,
+  );
+
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(objectUrl);
+}
+
 async function request<T>(
   path: string,
   options: RequestInit & { params?: QueryParams } = {},
@@ -71,4 +107,5 @@ export const apiClient = {
   patch: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "PATCH", body: body !== undefined ? JSON.stringify(body) : undefined }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+  download: (path: string, fallbackFilename: string) => download(path, fallbackFilename),
 };

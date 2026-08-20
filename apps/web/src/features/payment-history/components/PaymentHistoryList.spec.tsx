@@ -87,11 +87,15 @@ describe("PaymentHistoryList", () => {
     expect(screen.getByText("$15.99")).toBeInTheDocument();
     expect(screen.getByText("Aug 1, 2026")).toBeInTheDocument();
     expect(screen.getByText("paid")).toBeInTheDocument();
+    // "paid" reads as a positive/success outcome, not the brand-blue "info"
+    // styling `variant="default"` implied before this was fixed.
+    expect(screen.getByText("paid")).toHaveClass("bg-success/10", "text-success");
     expect(screen.getByText("Annual discount applied")).toBeInTheDocument();
 
     expect(screen.getByText(/9[.,]50/)).toBeInTheDocument();
     expect(screen.getByText("Jul 1, 2026")).toBeInTheDocument();
     expect(screen.getByText("failed")).toBeInTheDocument();
+    expect(screen.getByText("failed")).toHaveClass("bg-destructive/10", "text-destructive");
   });
 
   it("opens a confirm dialog on delete, only calling the delete endpoint when confirmed", async () => {
