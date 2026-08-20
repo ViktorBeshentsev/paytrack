@@ -17,7 +17,7 @@ WORKDIR /app
 
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* .npmrc ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* .npmrc CHANGELOG.json ./
 COPY packages ./packages
 COPY apps/web ./apps/web
 
