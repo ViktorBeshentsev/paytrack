@@ -124,6 +124,29 @@ describe("DashboardService", () => {
       expect(result.totalMonthlySpend).toBeCloseTo(9.5, 5);
     });
 
+    it("regression: one subscription's currency having no FX rate doesn't take down the whole summary", async () => {
+      // UAH has no rate from the FX provider (see FxRatesService's class
+      // doc) — confirmed live as a real 503 across every dashboard endpoint
+      // from just one such subscription, since Promise.all(...) rejected as
+      // soon as this one conversion failed. That subscription's amount
+      // should be excluded (treated as 0) rather than failing the request.
+      mockUserAndSubscriptions("USD", [
+        makeSubscription({ id: "convertible", price: "10.00", currency: "EUR" }),
+        makeSubscription({ id: "unconvertible", price: "5.00", currency: "UAH" }),
+      ]);
+      fxRatesService.convert.mockImplementation(async (amount: number, from: string) => {
+        if (from === "UAH") {
+          throw new Error("No FX rate available for UAH relative to EUR");
+        }
+        return amount;
+      });
+
+      const result = await service.getSummary(USER_ID);
+
+      expect(result.totalMonthlySpend).toBeCloseTo(10, 5);
+      expect(result.activeSubscriptionCount).toBe(2);
+    });
+
     it("ignores cancelled/paused subscriptions (they're excluded by the query filter)", async () => {
       // getActiveSubscriptions filters status='active' in the WHERE clause,
       // so the mocked rows here simulate that filter having already run.
@@ -224,6 +247,22 @@ describe("DashboardService", () => {
       const result = await service.getUpcomingRenewals(USER_ID, 30);
 
       expect(result.map((r) => r.id)).toEqual(["soon", "later"]);
+    });
+
+    it("regression: a subscription's currency having no FX rate doesn't drop it or fail the whole list", async () => {
+      const soon = new Date();
+      soon.setDate(soon.getDate() + 5);
+      const fmt = (d: Date) => d.toISOString().slice(0, 10);
+
+      mockUserAndSubscriptions("USD", [
+        makeSubscription({ id: "unconvertible", currency: "UAH", nextRenewalDate: fmt(soon) }),
+      ]);
+      fxRatesService.convert.mockRejectedValue(new Error("No FX rate available for UAH"));
+
+      const result = await service.getUpcomingRenewals(USER_ID, 30);
+
+      expect(result).toHaveLength(1);
+      expect(result[0]?.convertedPrice).toBe(0);
     });
   });
 

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { and, eq, inArray } from "drizzle-orm";
 import { DRIZZLE, type DrizzleDb } from "../db/drizzle.module";
 import { knownServices, subscriptions, user, type Subscription } from "../db/schema";
@@ -75,10 +75,39 @@ function monthlyMultiplier(sub: Pick<Subscription, "billingCycle" | "customInter
 
 @Injectable()
 export class DashboardService {
+  private readonly logger = new Logger(DashboardService.name);
+
   constructor(
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly fxRatesService: FxRatesService,
   ) {}
+
+  /**
+   * Wraps `FxRatesService.convert()` so one subscription's unconvertible
+   * currency (e.g. UAH, which the FX provider doesn't publish a rate for —
+   * see `FxRatesService`'s class doc) can't take down an entire dashboard
+   * aggregate. Without this, `Promise.all(active.map(monthlyEquivalent))`
+   * rejects as soon as any single subscription's conversion fails, turning
+   * one unsupported-currency subscription into a 503 for the user's whole
+   * dashboard (summary, both charts, upcoming renewals) — confirmed via a
+   * real 503 across all four endpoints from just one UAH subscription.
+   * Falls back to 0 (excluded from the total, not a fabricated rate) rather
+   * than a fake converted amount — consistent with "never silently convert
+   * currencies" (rules/domain.md): this doesn't invent a rate, it omits
+   * what can't be converted and logs why.
+   */
+  private async convertOrZero(amount: number, from: string, to: string): Promise<number> {
+    try {
+      return await this.fxRatesService.convert(amount, from, to);
+    } catch (error) {
+      this.logger.warn(
+        `Could not convert ${from} to ${to} for a dashboard aggregate; treating as 0. ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return 0;
+    }
+  }
 
   private async getBaseCurrency(userId: string): Promise<string> {
     const [row] = await this.db
@@ -115,11 +144,7 @@ export class DashboardService {
 
   /** Converts a subscription's price to `baseCurrency` and normalizes it to a monthly equivalent. */
   private async monthlyEquivalent(sub: Subscription, baseCurrency: string): Promise<number> {
-    const converted = await this.fxRatesService.convert(
-      Number(sub.price),
-      sub.currency,
-      baseCurrency,
-    );
+    const converted = await this.convertOrZero(Number(sub.price), sub.currency, baseCurrency);
     return converted * monthlyMultiplier(sub);
   }
 
@@ -209,7 +234,7 @@ export class DashboardService {
         name: sub.name,
         price: Number(sub.price),
         currency: sub.currency,
-        convertedPrice: await this.fxRatesService.convert(Number(sub.price), sub.currency, baseCurrency),
+        convertedPrice: await this.convertOrZero(Number(sub.price), sub.currency, baseCurrency),
         billingCycle: sub.billingCycle,
         nextRenewalDate: sub.nextRenewalDate,
         category: sub.category,
