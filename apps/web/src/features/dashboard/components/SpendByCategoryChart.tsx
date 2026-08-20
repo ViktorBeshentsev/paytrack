@@ -12,13 +12,17 @@ import type { SpendByCategoryEntry } from "../types";
 // (but stays a step lighter than) the dark surface so it doesn't vanish.
 const HUE_STEPS = ["#1c5cab", "#256abf", "#2a78d6", "#3987e5", "#5598e7", "#86b6ef", "#9ec5f4", "#b7d3f6"];
 const HUE_STEPS_DARK = ["#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5", "#2a78d6", "#256abf", "#1c5cab"];
-const GRID_COLOR = "#e1e0d9";
-const GRID_COLOR_DARK = "#3a3a3f";
-const AXIS_COLOR = "#c3c2b7";
-const AXIS_COLOR_DARK = "#4a4a52";
-const MUTED_TEXT = "#898781"; // mode-invariant per dataviz palette.md
-const CURSOR_FILL = "#f0efec";
-const CURSOR_FILL_DARK = "#383835";
+// Neutrals below are re-derived from the app's actual design tokens in
+// index.css (not an independent chart-only palette), so charts track the
+// same cool-slate ramp as the surrounding Card/CardTitle/CardDescription.
+const GRID_COLOR = "#e2e8f0"; // --border, light
+const GRID_COLOR_DARK = "#46464d"; // --border, dark
+const AXIS_COLOR = "#cbd5e1"; // --input, light
+const AXIS_COLOR_DARK = "#4a4a52"; // --input, dark
+const MUTED_TEXT = "#64748b"; // --muted-foreground, light
+const MUTED_TEXT_DARK = "#a1a1aa"; // --muted-foreground, dark
+const CURSOR_FILL = "#f1f5f9"; // --muted, light
+const CURSOR_FILL_DARK = "#27272a"; // --muted, dark
 
 function formatCurrency(value: number, currency: string): string {
   return new Intl.NumberFormat(undefined, {
@@ -69,6 +73,7 @@ export function SpendByCategoryChart({
   const hueSteps = isDark ? HUE_STEPS_DARK : HUE_STEPS;
   const gridColor = isDark ? GRID_COLOR_DARK : GRID_COLOR;
   const axisColor = isDark ? AXIS_COLOR_DARK : AXIS_COLOR;
+  const mutedText = isDark ? MUTED_TEXT_DARK : MUTED_TEXT;
   const cursorFill = isDark ? CURSOR_FILL_DARK : CURSOR_FILL;
 
   if (data.length === 0) {
@@ -90,14 +95,14 @@ export function SpendByCategoryChart({
           type="number"
           tickFormatter={(value: number) => formatCurrency(value, currency)}
           stroke={axisColor}
-          tick={{ fill: MUTED_TEXT, fontSize: 12 }}
+          tick={{ fill: mutedText, fontSize: 12 }}
           tickLine={false}
         />
         <YAxis
           type="category"
           dataKey="category"
           stroke={axisColor}
-          tick={{ fill: MUTED_TEXT, fontSize: 12 }}
+          tick={{ fill: mutedText, fontSize: 12 }}
           tickLine={false}
           width={yAxisWidth}
           className="capitalize"

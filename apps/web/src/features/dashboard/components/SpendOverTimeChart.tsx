@@ -12,13 +12,17 @@ import type { SpendOverTimePoint } from "../types";
 
 const SERIES_COLOR = "#2a78d6"; // dataviz palette categorical slot 1 (blue), light
 const SERIES_COLOR_DARK = "#3987e5"; // categorical slot 1, dark step
-const GRID_COLOR = "#e1e0d9";
-const GRID_COLOR_DARK = "#3a3a3f";
-const AXIS_COLOR = "#c3c2b7";
-const AXIS_COLOR_DARK = "#4a4a52";
-const MUTED_TEXT = "#898781"; // mode-invariant per dataviz palette.md
-const CHART_SURFACE = "#fcfcfb"; // activeDot ring, light chart surface
-const CHART_SURFACE_DARK = "#1a1a19"; // activeDot ring, dark chart surface
+// Neutrals below are re-derived from the app's actual design tokens in
+// index.css (not an independent chart-only palette), so charts track the
+// same cool-slate ramp as the surrounding Card/CardTitle/CardDescription.
+const GRID_COLOR = "#e2e8f0"; // --border, light
+const GRID_COLOR_DARK = "#46464d"; // --border, dark
+const AXIS_COLOR = "#cbd5e1"; // --input, light
+const AXIS_COLOR_DARK = "#4a4a52"; // --input, dark
+const MUTED_TEXT = "#64748b"; // --muted-foreground, light
+const MUTED_TEXT_DARK = "#a1a1aa"; // --muted-foreground, dark
+const CHART_SURFACE = "#ffffff"; // --card, light — activeDot ring
+const CHART_SURFACE_DARK = "#1c1c20"; // --card, dark — activeDot ring
 
 function formatMonth(month: string): string {
   const [year, m] = month.split("-");
@@ -77,6 +81,7 @@ export function SpendOverTimeChart({
   const seriesColor = isDark ? SERIES_COLOR_DARK : SERIES_COLOR;
   const gridColor = isDark ? GRID_COLOR_DARK : GRID_COLOR;
   const axisColor = isDark ? AXIS_COLOR_DARK : AXIS_COLOR;
+  const mutedText = isDark ? MUTED_TEXT_DARK : MUTED_TEXT;
   const chartSurface = isDark ? CHART_SURFACE_DARK : CHART_SURFACE;
 
   if (data.length === 0) {
@@ -97,13 +102,13 @@ export function SpendOverTimeChart({
           dataKey="month"
           tickFormatter={formatMonth}
           stroke={axisColor}
-          tick={{ fill: MUTED_TEXT, fontSize: 12 }}
+          tick={{ fill: mutedText, fontSize: 12 }}
           tickLine={false}
         />
         <YAxis
           tickFormatter={(value: number) => formatCurrency(value, currency)}
           stroke={axisColor}
-          tick={{ fill: MUTED_TEXT, fontSize: 12 }}
+          tick={{ fill: mutedText, fontSize: 12 }}
           tickLine={false}
           width={72}
         />
