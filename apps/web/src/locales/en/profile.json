@@ -1,0 +1,20 @@
+{
+  "title": "Profile",
+  "loading": "Loading...",
+  "error": "Failed to load profile. Please try refreshing.",
+  "account": {
+    "title": "Account",
+    "joined": "Joined",
+    "activeSubscriptions": "Active subscriptions",
+    "estimatedTotalSpent": "Estimated total spent since joining",
+    "estimatedTotalSpentNote": "Projected from your current active subscriptions' monthly cost — not a record of actual past payments."
+  },
+  "avatar": {
+    "changeLabel": "Change avatar",
+    "change": "Change",
+    "upload": "Upload",
+    "remove": "Remove",
+    "tooLarge": "Image is too large. Please choose a file under ~1MB.",
+    "error": "Failed to save avatar. Please try again."
+  }
+}

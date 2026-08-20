@@ -23,7 +23,7 @@ describe("SettingsPage", () => {
   it("defaults the currency select to the session's baseCurrency", () => {
     renderWithRouter(<SettingsPage />);
 
-    expect(screen.getByRole("combobox")).toHaveValue("EUR");
+    expect(screen.getByRole("combobox", { name: "Base currency" })).toHaveValue("EUR");
   });
 
   it("submits the selected currency to the mutation and shows a saved confirmation", async () => {
@@ -32,7 +32,7 @@ describe("SettingsPage", () => {
 
     renderWithRouter(<SettingsPage />);
 
-    await user.selectOptions(screen.getByRole("combobox"), "GBP");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Base currency" }), "GBP");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
@@ -47,11 +47,11 @@ describe("SettingsPage", () => {
 
     renderWithRouter(<SettingsPage />);
 
-    await user.selectOptions(screen.getByRole("combobox"), "GBP");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Base currency" }), "GBP");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Saved.")).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByRole("combobox"), "USD");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Base currency" }), "USD");
 
     expect(screen.queryByText("Saved.")).not.toBeInTheDocument();
   });

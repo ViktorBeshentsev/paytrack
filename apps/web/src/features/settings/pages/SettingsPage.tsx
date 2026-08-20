@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { CURRENCIES, updateUserSchema, type Currency } from "@paytrack/shared-schemas";
 import { useSession } from "@/lib/auth-client";
+import { translateErrorMessage } from "@/lib/translate-error-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -20,6 +22,8 @@ const budgetFormSchema = z.object({ monthlyBudget: updateUserSchema.shape.monthl
 type BudgetFormValues = z.infer<typeof budgetFormSchema>;
 
 export function SettingsPage() {
+  const { t } = useTranslation("settings");
+  const { t: tValidation } = useTranslation("validation");
   const { data: session } = useSession();
   const sessionUser = session?.user as
     | { baseCurrency?: string; monthlyBudget?: number | null }
@@ -62,13 +66,11 @@ export function SettingsPage() {
   return (
     <AppShell>
       <div className="flex max-w-md flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Settings</h1>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <Card>
           <CardHeader>
-            <CardTitle>Base currency</CardTitle>
-            <CardDescription>
-              All dashboard totals are converted into this currency.
-            </CardDescription>
+            <CardTitle>{t("baseCurrency.title")}</CardTitle>
+            <CardDescription>{t("baseCurrency.description")}</CardDescription>
           </CardHeader>
           <CardContent>
             <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
@@ -78,6 +80,7 @@ export function SettingsPage() {
                   setBaseCurrency(e.target.value as Currency);
                   setSaved(false);
                 }}
+                aria-label={t("baseCurrency.label")}
               >
                 {CURRENCIES.map((code) => (
                   <option key={code} value={code}>
@@ -86,11 +89,11 @@ export function SettingsPage() {
                 ))}
               </Select>
               {mutation.isError && (
-                <p className="text-sm text-destructive">Failed to save. Please try again.</p>
+                <p className="text-sm text-destructive">{t("baseCurrency.error")}</p>
               )}
-              {saved && <p className="text-sm text-emerald-600">Saved.</p>}
+              {saved && <p className="text-sm text-emerald-600">{t("baseCurrency.saved")}</p>}
               <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? "Saving..." : "Save"}
+                {mutation.isPending ? t("baseCurrency.saving") : t("baseCurrency.save")}
               </Button>
             </form>
           </CardContent>
@@ -98,33 +101,32 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Monthly budget</CardTitle>
-            <CardDescription>
-              Get warned on the dashboard when your monthly spend reaches this amount. Leave empty
-              to remove the budget.
-            </CardDescription>
+            <CardTitle>{t("monthlyBudget.title")}</CardTitle>
+            <CardDescription>{t("monthlyBudget.description")}</CardDescription>
           </CardHeader>
           <CardContent>
             <form className="flex flex-col gap-3" onSubmit={handleBudgetSubmit(onBudgetSubmit)}>
               <Input
                 type="number"
                 step="0.01"
-                placeholder="No budget set"
-                aria-label="Monthly budget"
+                placeholder={t("monthlyBudget.placeholder")}
+                aria-label={t("monthlyBudget.label")}
                 {...registerBudget("monthlyBudget", {
                   setValueAs: (value: string) =>
                     value === "" || value === null || value === undefined ? null : Number(value),
                 })}
               />
               {budgetErrors.monthlyBudget && (
-                <p className="text-sm text-destructive">{budgetErrors.monthlyBudget.message}</p>
+                <p className="text-sm text-destructive">
+                  {translateErrorMessage(budgetErrors.monthlyBudget.message, tValidation)}
+                </p>
               )}
               {budgetMutation.isError && (
-                <p className="text-sm text-destructive">Failed to save. Please try again.</p>
+                <p className="text-sm text-destructive">{t("monthlyBudget.error")}</p>
               )}
-              {budgetSaved && <p className="text-sm text-emerald-600">Saved.</p>}
+              {budgetSaved && <p className="text-sm text-emerald-600">{t("monthlyBudget.saved")}</p>}
               <Button type="submit" disabled={budgetMutation.isPending}>
-                {budgetMutation.isPending ? "Saving budget..." : "Save budget"}
+                {budgetMutation.isPending ? t("monthlyBudget.saving") : t("monthlyBudget.save")}
               </Button>
             </form>
           </CardContent>

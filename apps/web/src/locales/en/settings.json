@@ -1,0 +1,22 @@
+{
+  "title": "Settings",
+  "baseCurrency": {
+    "title": "Base currency",
+    "description": "All dashboard totals are converted into this currency.",
+    "label": "Base currency",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved.",
+    "error": "Failed to save. Please try again."
+  },
+  "monthlyBudget": {
+    "title": "Monthly budget",
+    "description": "Get warned on the dashboard when your monthly spend reaches this amount. Leave empty to remove the budget.",
+    "label": "Monthly budget",
+    "placeholder": "No budget set",
+    "save": "Save budget",
+    "saving": "Saving budget...",
+    "saved": "Saved.",
+    "error": "Failed to save. Please try again."
+  }
+}

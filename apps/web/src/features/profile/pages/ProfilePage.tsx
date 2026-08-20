@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatCurrency } from "@/lib/format";
 import { useProfile } from "../hooks/useProfile";
 import { AvatarUploader } from "../components/AvatarUploader";
 
@@ -11,24 +13,19 @@ function formatDate(iso: string): string {
   });
 }
 
-function formatCurrency(value: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
-}
-
 export function ProfilePage() {
+  const { t } = useTranslation("profile");
   const { data: profile, isLoading, isError } = useProfile();
 
   return (
     <AppShell>
       <div className="flex max-w-3xl flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Profile</h1>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <div className="flex flex-col gap-6 md:flex-row md:items-stretch">
           <Card className="md:max-w-md md:flex-1">
             <CardContent className="flex flex-col items-center gap-6 pt-6">
-              {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
-              {isError && (
-                <p className="text-sm text-destructive">Failed to load profile. Please try refreshing.</p>
-              )}
+              {isLoading && <p className="text-sm text-muted-foreground">{t("loading")}</p>}
+              {isError && <p className="text-sm text-destructive">{t("error")}</p>}
               {profile && (
                 <>
                   <AvatarUploader image={profile.image} name={profile.name} />
@@ -44,26 +41,23 @@ export function ProfilePage() {
           {profile && (
             <Card className="md:max-w-md md:flex-1">
               <CardHeader>
-                <CardTitle>Account</CardTitle>
+                <CardTitle>{t("account.title")}</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <div>
-                  <p className="text-sm text-muted-foreground">Joined</p>
+                  <p className="text-sm text-muted-foreground">{t("account.joined")}</p>
                   <p className="text-foreground">{formatDate(profile.createdAt)}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Active subscriptions</p>
+                  <p className="text-sm text-muted-foreground">{t("account.activeSubscriptions")}</p>
                   <p className="text-foreground">{profile.activeSubscriptionCount}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Estimated total spent since joining</p>
+                  <p className="text-sm text-muted-foreground">{t("account.estimatedTotalSpent")}</p>
                   <p className="text-2xl font-semibold text-foreground">
                     {formatCurrency(profile.estimatedTotalSpent, profile.baseCurrency)}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    Projected from your current active subscriptions' monthly cost — not a record of
-                    actual past payments.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t("account.estimatedTotalSpentNote")}</p>
                 </div>
               </CardContent>
             </Card>
