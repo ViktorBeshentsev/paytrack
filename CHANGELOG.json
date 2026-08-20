@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.26",
+    "date": "2026-08-20",
+    "message": "Localize app shell nav and changelog page"
+  },
+  {
     "version": "0.0.25",
     "date": "2026-08-20",
     "message": "Add i18n infrastructure: react-i18next, language switcher, format utils"

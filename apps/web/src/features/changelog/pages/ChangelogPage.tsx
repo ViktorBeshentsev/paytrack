@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppShell } from "@/components/layout/AppShell";
+import { formatDate } from "@/lib/format";
 
 export interface ChangelogPageProps {
   /**
@@ -15,12 +17,14 @@ export interface ChangelogPageProps {
 }
 
 export function ChangelogPage({ entries = __CHANGELOG__ }: ChangelogPageProps) {
+  const { t } = useTranslation("changelog");
+
   return (
     <AppShell>
       <div className="flex max-w-2xl flex-col gap-6">
-        <h1 className="text-2xl font-semibold">What's new</h1>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
         {entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No updates recorded yet.</p>
+          <p className="text-sm text-muted-foreground">{t("empty")}</p>
         ) : (
           <div className="flex flex-col gap-4">
             {entries.map((entry) => (
@@ -29,7 +33,7 @@ export function ChangelogPage({ entries = __CHANGELOG__ }: ChangelogPageProps) {
                   <CardTitle className="flex items-baseline justify-between gap-4 text-base">
                     <span>v{entry.version}</span>
                     <span className="text-sm font-normal text-muted-foreground">
-                      {entry.date}
+                      {formatDate(entry.date)}
                     </span>
                   </CardTitle>
                 </CardHeader>

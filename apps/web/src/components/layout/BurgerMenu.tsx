@@ -1,5 +1,6 @@
 import { Menu } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Popover } from "@/components/ui/popover";
 import { signOut } from "@/lib/auth-client";
 
@@ -9,12 +10,14 @@ import { signOut } from "@/lib/auth-client";
  * primitive as `NotificationsBell` rather than a bespoke dropdown.
  */
 export function BurgerMenu() {
+  const { t } = useTranslation("common");
+
   return (
     <Popover
       trigger={
         <span
           className="flex h-9 w-9 items-center justify-center rounded-md border border-input bg-card text-muted-foreground hover:bg-muted"
-          aria-label="Menu"
+          aria-label={t("nav.menu")}
         >
           <Menu className="h-4 w-4" />
         </span>
@@ -25,17 +28,17 @@ export function BurgerMenu() {
           to="/subscriptions"
           className="px-4 py-2 text-left text-sm text-foreground hover:bg-muted"
         >
-          Subscriptions
+          {t("nav.subscriptions")}
         </Link>
         <Link to="/settings" className="px-4 py-2 text-left text-sm text-foreground hover:bg-muted">
-          Settings
+          {t("nav.settings")}
         </Link>
         <button
           type="button"
           onClick={() => signOut()}
           className="px-4 py-2 text-left text-sm text-foreground hover:bg-muted"
         >
-          Sign out
+          {t("nav.signOut")}
         </button>
         {/* Header hides the version below sm (AppShell.tsx) to save space —
             shown here instead so it's still visible on mobile. */}

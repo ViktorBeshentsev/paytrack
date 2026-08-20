@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
+import { formatDate } from "@/lib/format";
 import { renderWithRouter } from "@/test/render-with-router";
 import { ChangelogPage } from "./ChangelogPage";
 
@@ -23,7 +24,7 @@ describe("ChangelogPage", () => {
       // messages are (each curated to be distinct), so they're the
       // authoritative check that every entry actually rendered.
       expect(screen.getAllByText(`v${entry.version}`).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(entry.date).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(formatDate(entry.date)).length).toBeGreaterThan(0);
       expect(screen.getByText(entry.message)).toBeInTheDocument();
     }
   });
