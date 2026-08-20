@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.0.17",
+    "date": "2026-08-20",
+    "message": "Gate Render deploys on GitHub CI checks passing"
+  },
+  {
     "version": "0.0.16",
     "date": "2026-08-20",
     "message": "Fix version/changelog desync by folding the changelog update into the same commit"

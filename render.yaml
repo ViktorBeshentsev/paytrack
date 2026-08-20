@@ -32,6 +32,10 @@ services:
     plan: free
     dockerfilePath: apps/api/Dockerfile
     dockerContext: .
+    # Render's own GitHub Checks integration — waits for all GitHub Actions
+    # jobs on a commit to report success before deploying it, so a red CI
+    # run never ships. No Deploy Hook/secrets needed.
+    autoDeployTrigger: checksPass
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -66,6 +70,10 @@ services:
     runtime: static
     buildCommand: pnpm install --frozen-lockfile && pnpm --filter @paytrack/shared-schemas build && pnpm --filter web build
     staticPublishPath: apps/web/dist
+    # Render's own GitHub Checks integration — waits for all GitHub Actions
+    # jobs on a commit to report success before deploying it, so a red CI
+    # run never ships. No Deploy Hook/secrets needed.
+    autoDeployTrigger: checksPass
     envVars:
       # Baked into the static bundle at build time (Vite convention).
       # paytrack-api's confirmed live URL — update here (and redeploy) if

@@ -57,6 +57,7 @@ Either way, running `pnpm install` also activates repo-managed git hooks (`.gith
    - `WEB_PUBLIC_URL` — the `paytrack-web` static site's `.onrender.com` URL, same caveat.
 3. `render.yaml`'s `paytrack-web` service hardcodes `VITE_API_URL` to `paytrack-api`'s current URL (it has to be known at build time, baked into the static bundle) — if `paytrack-api` is ever recreated under a different URL, update that line and redeploy `paytrack-web`.
 4. Optional: set `VITE_SENTRY_DSN` (a build-time env var, like `VITE_API_URL`) on the `paytrack-web` service to enable Sentry error tracking in the frontend. Leaving it unset (the default) disables Sentry entirely — no overhead, no behavior change.
+5. Both services set `autoDeployTrigger: checksPass` — Render waits for all of `.github/workflows/ci.yml`'s jobs to report success on a commit (via GitHub's Checks API) before deploying it, so a red CI run never ships. No extra secrets or manual hook wiring needed.
 
 Render's free Postgres expires 30 days after creation (14-day grace period, then deleted) and the free `paytrack-api` service spins down after 15 minutes idle (30-60s cold start on the next request) — fine for a demo, upgrade to a paid Postgres plan for anything you need to persist long-term. The static `paytrack-web` site has no such cold-start (static hosting stays up).
 
