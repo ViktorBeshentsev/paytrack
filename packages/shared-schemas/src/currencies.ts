@@ -25,6 +25,7 @@ export const CURRENCIES = [
   "MXN",
   "ZAR",
   "SGD",
+  "UAH",
 ] as const;
 
 export type Currency = (typeof CURRENCIES)[number];

@@ -18,6 +18,13 @@ function cacheKey(base: string): string {
  * (populated by `FxRateRefreshProcessor`); falls back to the `fx_rates`
  * table if Redis is cold (e.g. right after a deploy, before the first job
  * run/cache write).
+ *
+ * Note: UAH is a supported app currency (`packages/shared-schemas/src/currencies.ts`)
+ * that frankfurter.app never returns a rate for (it mirrors ECB reference
+ * rates, which don't include UAH) — same-currency UAH amounts still convert
+ * fine via the early return below, but any cross-currency conversion
+ * to/from UAH always hits the "missing rate" path a few lines down. That's
+ * expected, not a bug, until this app adds a second rate source for it.
  */
 @Injectable()
 export class FxRatesService {
