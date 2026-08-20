@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/lib/theme";
 import { formatCurrency } from "@/lib/format";
+import i18n from "@/lib/i18n";
 import type { SpendOverTimePoint } from "../types";
 
 const SERIES_COLOR = "#2a78d6"; // dataviz palette categorical slot 1 (blue), light
@@ -29,7 +30,7 @@ const CHART_SURFACE_DARK = "#1c1c20"; // --card, dark — activeDot ring
 function formatMonth(month: string): string {
   const [year, m] = month.split("-");
   const date = new Date(Number(year), Number(m) - 1, 1);
-  return date.toLocaleDateString(undefined, { month: "short", year: "2-digit" });
+  return date.toLocaleDateString(i18n.language, { month: "short", year: "2-digit" });
 }
 
 interface TooltipPayloadItem {

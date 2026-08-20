@@ -2,11 +2,17 @@ import { useTranslation } from "react-i18next";
 import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format";
+import i18n from "@/lib/i18n";
 import { useProfile } from "../hooks/useProfile";
 import { AvatarUploader } from "../components/AvatarUploader";
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+// Deliberately its own helper rather than `lib/format.ts`'s `formatDate`
+// (which uses a short month) — this join-date display wants the fuller
+// "August 17, 2026" style. Passing `i18n.language` (not `undefined`, which
+// defers to the browser/OS locale) is what makes it follow the active UI
+// language instead of ignoring it.
+function formatJoinDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(i18n.language, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -46,7 +52,7 @@ export function ProfilePage() {
               <CardContent className="flex flex-col gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground">{t("account.joined")}</p>
-                  <p className="text-foreground">{formatDate(profile.createdAt)}</p>
+                  <p className="text-foreground">{formatJoinDate(profile.createdAt)}</p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">{t("account.activeSubscriptions")}</p>

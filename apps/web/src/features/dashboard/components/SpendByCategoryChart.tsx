@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/lib/theme";
 import { formatCurrency } from "@/lib/format";
+import { translateCategory } from "@/features/subscriptions/format-status";
 import type { SpendByCategoryEntry } from "../types";
 
 // Sequential single-hue ramp (dataviz: "compare magnitude" -> sequential,
@@ -43,7 +44,7 @@ function ChartTooltip({
   const entry = payload[0]!.payload;
   return (
     <div className="rounded-md border border-border bg-card px-3 py-2 text-sm shadow-sm">
-      <div className="font-medium capitalize text-foreground">{entry.category}</div>
+      <div className="font-medium text-foreground">{entry.category}</div>
       <div className="text-muted-foreground">{formatCurrency(entry.totalSpend, currency)}</div>
     </div>
   );
@@ -63,6 +64,7 @@ export function SpendByCategoryChart({
   currency: string;
 }) {
   const { t } = useTranslation("dashboard");
+  const { t: tSubscriptions } = useTranslation("subscriptions");
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const hueSteps = isDark ? HUE_STEPS_DARK : HUE_STEPS;
@@ -75,16 +77,26 @@ export function SpendByCategoryChart({
     return <p className="text-sm text-muted-foreground">{t("noActiveSubscriptions")}</p>;
   }
 
+  // Translate once up front — Recharts reads `dataKey` directly off each
+  // data object for both the axis ticks and the tooltip payload, so the
+  // label needs to already be translated on the object itself rather than
+  // formatted late via a tickFormatter (which only affects the axis, not
+  // the tooltip).
+  const translatedData = data.map((entry) => ({
+    ...entry,
+    category: translateCategory(entry.category, tSubscriptions),
+  }));
+
   // Size the reserved category-label column to the longest actual label
   // instead of a worst-case fixed width — Recharts right-aligns the tick
   // text against the axis, so unused width there renders as blank space
   // to the left of the label rather than usable plot width.
-  const longestLabelLength = Math.max(...data.map((entry) => entry.category.length));
+  const longestLabelLength = Math.max(...translatedData.map((entry) => entry.category.length));
   const yAxisWidth = Math.min(140, Math.max(60, longestLabelLength * 7 + 20));
 
   return (
     <ResponsiveContainer width="100%" height={Math.max(180, data.length * 40)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+      <BarChart data={translatedData} layout="vertical" margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
         <CartesianGrid stroke={gridColor} horizontal={false} />
         <XAxis
           type="number"
@@ -100,11 +112,10 @@ export function SpendByCategoryChart({
           tick={{ fill: mutedText, fontSize: 12 }}
           tickLine={false}
           width={yAxisWidth}
-          className="capitalize"
         />
         <Tooltip content={<ChartTooltip currency={currency} />} cursor={{ fill: cursorFill }} />
         <Bar dataKey="totalSpend" radius={[0, 4, 4, 0]} maxBarSize={24}>
-          {data.map((entry, index) => (
+          {translatedData.map((entry, index) => (
             <Cell key={entry.category} fill={hueSteps[Math.min(index, hueSteps.length - 1)]} />
           ))}
         </Bar>

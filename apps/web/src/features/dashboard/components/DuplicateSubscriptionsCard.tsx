@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format";
+import { translateBillingCycle, translateCategory } from "@/features/subscriptions/format-status";
 import type { DuplicateSubscriptionGroup } from "../types";
 
 export interface DuplicateSubscriptionsCardProps {
@@ -23,6 +24,7 @@ export function DuplicateSubscriptionsCard({
   isError,
 }: DuplicateSubscriptionsCardProps) {
   const { t } = useTranslation("dashboard");
+  const { t: tSubscriptions } = useTranslation("subscriptions");
 
   if (!isLoading && !isError && groups.length === 0) {
     return null;
@@ -43,7 +45,9 @@ export function DuplicateSubscriptionsCard({
             {groups.map((group) => (
               <li key={`${group.knownServiceId ?? group.label}-${group.category}`}>
                 <p className="text-sm font-medium text-foreground">{group.label}</p>
-                <p className="text-xs capitalize text-muted-foreground">{group.category}</p>
+                <p className="text-xs text-muted-foreground">
+                  {translateCategory(group.category, tSubscriptions)}
+                </p>
                 <ul className="mt-2 flex flex-col gap-1">
                   {group.subscriptions.map((subscription) => (
                     <li
@@ -58,7 +62,7 @@ export function DuplicateSubscriptionsCard({
                       </Link>
                       <span className="text-muted-foreground">
                         {formatCurrency(subscription.price, subscription.currency)} /{" "}
-                        {subscription.billingCycle}
+                        {translateBillingCycle(subscription.billingCycle, tSubscriptions)}
                       </span>
                     </li>
                   ))}

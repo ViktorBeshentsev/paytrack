@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { translateCategory } from "@/features/subscriptions/format-status";
 import type { UpcomingRenewal } from "../types";
 
 export function UpcomingRenewalsTable({
@@ -10,6 +11,7 @@ export function UpcomingRenewalsTable({
   baseCurrency: string;
 }) {
   const { t } = useTranslation("dashboard");
+  const { t: tSubscriptions } = useTranslation("subscriptions");
 
   if (renewals.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("renewalsEmpty")}</p>;
@@ -30,7 +32,9 @@ export function UpcomingRenewalsTable({
           {renewals.map((renewal) => (
             <tr key={renewal.id} className="border-b border-border last:border-0">
               <td className="py-2 pr-4 font-medium text-foreground">{renewal.name}</td>
-              <td className="py-2 pr-4 capitalize text-muted-foreground">{renewal.category}</td>
+              <td className="py-2 pr-4 text-muted-foreground">
+                {translateCategory(renewal.category, tSubscriptions)}
+              </td>
               <td className="py-2 pr-4 text-muted-foreground">
                 {formatDate(`${renewal.nextRenewalDate}T00:00:00`)}
               </td>

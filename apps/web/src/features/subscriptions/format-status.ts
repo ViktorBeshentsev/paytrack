@@ -57,6 +57,29 @@ export const CATEGORY_LABEL_KEY = {
 } as const satisfies Record<SubscriptionCategory, string>;
 
 /**
+ * Translates a category value that arrived as a plain string from an API
+ * response not typed against `SubscriptionCategory` (e.g. dashboard
+ * aggregates like `SpendByCategoryEntry`/`UpcomingRenewal`/duplicate-group
+ * responses) — falls back to the raw value for anything unrecognized rather
+ * than throwing, since these come from a less strictly-typed boundary than
+ * `Subscription` itself.
+ */
+export function translateCategory(category: string, t: TFunction<"subscriptions">): string {
+  const key = (CATEGORY_LABEL_KEY as Record<string, (typeof CATEGORY_LABEL_KEY)[SubscriptionCategory]>)[
+    category
+  ];
+  return key ? t(key) : category;
+}
+
+/** Same untyped-API-boundary rationale as `translateCategory`, for billing cycle. */
+export function translateBillingCycle(billingCycle: string, t: TFunction<"subscriptions">): string {
+  const key = (
+    BILLING_CYCLE_LABEL_KEY as Record<string, (typeof BILLING_CYCLE_LABEL_KEY)[BillingCycle]>
+  )[billingCycle];
+  return key ? t(key) : billingCycle;
+}
+
+/**
  * Human-readable status label for a subscription row/detail view. For
  * "trial" this appends the trial end date (e.g. "Trial · ends Mar 3") since
  * the raw status alone doesn't convey when the trial ends.
