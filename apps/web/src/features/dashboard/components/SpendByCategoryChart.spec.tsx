@@ -38,8 +38,15 @@ describe("SpendByCategoryChart", () => {
   });
 
   it("uses a different first-bar hue between the light and dark themes", async () => {
+    // theme.ts now reads localStorage once into module-level singleton state
+    // at import time (so every useTheme() caller stays in sync — see that
+    // file's own comment), so comparing two themes in one test needs a
+    // genuinely fresh module graph per scenario, not just a localStorage
+    // mutation between renders of the same already-imported component.
     localStorage.setItem("paytrack-theme", "light");
-    const { container: lightContainer } = render(<SpendByCategoryChart data={DATA} currency="USD" />);
+    vi.resetModules();
+    const { SpendByCategoryChart: LightChart } = await import("./SpendByCategoryChart");
+    const { container: lightContainer } = render(<LightChart data={DATA} currency="USD" />);
     await waitFor(() => {
       expect(lightContainer.querySelectorAll(".recharts-bar-rectangle path").length).toBeGreaterThan(0);
     });
@@ -47,7 +54,9 @@ describe("SpendByCategoryChart", () => {
     expect(lightFill).toBe("#1c5cab");
 
     localStorage.setItem("paytrack-theme", "dark");
-    const { container: darkContainer } = render(<SpendByCategoryChart data={DATA} currency="USD" />);
+    vi.resetModules();
+    const { SpendByCategoryChart: DarkChart } = await import("./SpendByCategoryChart");
+    const { container: darkContainer } = render(<DarkChart data={DATA} currency="USD" />);
     await waitFor(() => {
       expect(darkContainer.querySelectorAll(".recharts-bar-rectangle path").length).toBeGreaterThan(0);
     });

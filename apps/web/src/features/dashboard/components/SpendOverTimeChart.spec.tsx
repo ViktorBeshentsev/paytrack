@@ -44,8 +44,15 @@ describe("SpendOverTimeChart", () => {
   });
 
   it("uses a different series color between the light and dark themes", async () => {
+    // theme.ts now reads localStorage once into module-level singleton state
+    // at import time (so every useTheme() caller stays in sync — see that
+    // file's own comment), so comparing two themes in one test needs a
+    // genuinely fresh module graph per scenario, not just a localStorage
+    // mutation between renders of the same already-imported component.
     localStorage.setItem("paytrack-theme", "light");
-    const { container: lightContainer } = render(<SpendOverTimeChart data={DATA} currency="USD" />);
+    vi.resetModules();
+    const { SpendOverTimeChart: LightChart } = await import("./SpendOverTimeChart");
+    const { container: lightContainer } = render(<LightChart data={DATA} currency="USD" />);
     await waitFor(() => {
       expect(lightContainer.querySelector(".recharts-area-curve")).toBeInTheDocument();
     });
@@ -53,7 +60,9 @@ describe("SpendOverTimeChart", () => {
     expect(lightStroke).toBe("#2a78d6");
 
     localStorage.setItem("paytrack-theme", "dark");
-    const { container: darkContainer } = render(<SpendOverTimeChart data={DATA} currency="USD" />);
+    vi.resetModules();
+    const { SpendOverTimeChart: DarkChart } = await import("./SpendOverTimeChart");
+    const { container: darkContainer } = render(<DarkChart data={DATA} currency="USD" />);
     await waitFor(() => {
       expect(darkContainer.querySelector(".recharts-area-curve")).toBeInTheDocument();
     });
