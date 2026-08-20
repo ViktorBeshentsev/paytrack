@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Popover } from "@/components/ui/popover";
 import { signOut } from "@/lib/auth-client";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 /**
  * Holds the nav items that don't need to live directly in the header:
@@ -24,6 +25,12 @@ export function BurgerMenu() {
       }
     >
       <div className="flex flex-col py-1">
+        {/* Mirrors the header's LanguageSwitcher, hidden here above sm since
+            that's exactly where AppShell.tsx's own copy takes over — see
+            that file's comment on why it doesn't fit the header on mobile. */}
+        <div className="border-b border-border px-4 py-2 sm:hidden">
+          <LanguageSwitcher />
+        </div>
         <Link
           to="/subscriptions"
           className="px-4 py-2 text-left text-sm text-foreground hover:bg-muted"

@@ -65,7 +65,14 @@ export function AppShell({ children }: PropsWithChildren) {
           </div>
           <div className="flex items-center gap-3">
             <NotificationsBell />
-            <LanguageSwitcher />
+            {/* Hidden below sm — the header's icon cluster doesn't have room
+                for a text-labeled select at narrow widths (confirmed via a
+                real overflow: it pushed BurgerMenu out of its clickable
+                area on mobile). Shown inside BurgerMenu instead, same
+                pattern already used for the version link below. */}
+            <div className="hidden sm:block">
+              <LanguageSwitcher />
+            </div>
             <Button
               variant="outline"
               size="sm"
